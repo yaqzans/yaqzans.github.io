@@ -292,9 +292,35 @@ const slide = { view: () => [(M.in ? M.x * .35 : sin(clock * .35) * .28), (M.in 
     if (a > .90) { const m = b * TAU, q = .78 * sqrt(c); return put(cos(m) * q, sin(m) * q * 1.06, 0, .12, .75) }
     put(x, y, 0, (ring ? .46 : .22) + inn * .55 + ill * (.34 + .16 * sin(clock * 2)), .88 + .1 * inn, ill > .35 ? tint.apps : INK) } };
 
+/* dental: a wisdom tooth leans until its root touches the nerve */
+const TO2 = [[-.50, .30], [-.47, .52], [-.28, .58], [0, .50], [.28, .58], [.47, .52], [.50, .30], [.42, .06], [.38, -.50], [.26, -.60], [.17, -.50], [.07, -.08], [-.07, -.08], [-.17, -.50], [-.26, -.60], [-.38, -.50], [-.42, .06]];
+const TT = [[-.98, .20, .05, .40], [-.57, .15, .02, .44], [-.13, .12, -.02, .47], [.34, .13, -.05, .48], [.86, .10, .62, .46]], canal = x => -.50 + .05 * sin(x * 2.2) + .30 * clamp((x - .15) / 1.1) ** 2;
+const teeth = { view: () => [(M.in ? M.x * .35 : sin(clock * .35) * .25), (M.in ? -M.y * .12 : .04), .96 * slim(), .05], tick() { },
+  at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3], lean = .5 + .5 * sin(clock * .8);
+    if (a < .20) { const x = b * 2.5 - 1.25, e = c < .5 ? .032 : -.032, run = exp(-(((x + 1.25 - (clock * .5 % 1) * 2.5) / .10) ** 2)); return put(x, canal(x) + e + (d - .5) * .010, 0, .60 + .6 * run, .9, tint.work) }
+    if (a < .30) { const p = (clock * .6 + (i % 3) / 3) % 1, th = b * TAU, q = .03 + p * .16; return put(.66 + cos(th) * q, canal(.66) + .05 + sin(th) * q, .03, (1 - p) * (.25 + .85 * lean), .95, tint.apps) }
+    const k = i % 5, t = TT[k], n = TO2.length, u = b * n, j = floor(u), v = u - j, A = TO2[j], B = TO2[(j + 1) % n], line = c < .66, f = line ? 1 : sqrt(d), w = k == 4, ang = w ? t[2] - .10 + lean * .10 : t[2], S = t[3] * .92;
+    let lx = mix(A[0], B[0], v) * f, ly = mix(A[1], B[1], v); ly = line ? ly : mix(.12, ly, f); const px = lx * S, py = ly * S * 1.05; put(t[0] + px * cos(ang) + py * sin(ang) - (w ? .03 : 0), t[1] - px * sin(ang) + py * cos(ang) + (w ? .03 - .03 * lean : 0), line ? (d - .5) * .05 : (c - .83) * .3, line ? (w ? 1.0 : .62) : (w ? .22 : .12), .9, w && ly < -.1 ? [1, mix(.91, .45, lean), mix(.87, .36, lean)] : INK) } };
+
+/* unequal air: eight columns of dust, and only the part above the line is dangerous */
+const TB2 = [.50, .95, .38, 1.25, .62, .80, .44, 1.05];
+const towers = { view: () => [(M.in ? M.x * .5 : sin(clock * .3) * .35), .20, .94 * slim(), .0], tick() { },
+  at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3];
+    if (a < .10) { const e = b * 4, k = floor(e), u = (e - k) * 2 - 1, X = 1.20, Z = .34, p = k == 0 ? [u * X, Z] : k == 1 ? [X, u * Z] : k == 2 ? [u * X, -Z] : [-X, u * Z]; return put(p[0], -.05, p[1], floor((u + 1) * 14) % 2 ? .75 : 0, .9, tint.work) }
+    const k = i % 8, x = (k - 3.5) * .31, z = k % 2 ? .15 : -.15, H = TB2[k] * (1 + .16 * sin(clock * .7 + k * 1.9)) * (M.in ? 1 + .25 * near(x, M.y, .5) : 1), th = b * TAU + clock * .25, edge = a < .22, y01 = edge ? (c < .5 ? 0 : 1) : (c + clock * (.05 + .05 * d)) % 1, r = .092 * (edge ? 1 : sqrt(d)), y = -.78 + y01 * H, hot = y > -.05;
+    put(x + cos(th) * r, y, z + sin(th) * r, edge ? .7 : hot ? .95 : .30 + .15 * y01, hot ? 1 : .85, hot ? tint.apps : INK) } };
+
+/* voting: people around shared sources, and a whole group changes its mind at once */
+const VS = [[-.72, .46], [.58, .56], [-.02, -.02], [-.66, -.56], [.70, -.44]], VN = [13, 16, 21, 15, 17], VP = []; VS.forEach((s, g) => { for (let k = 0; k < VN[g]; k++) { const an = k * 2.39996 + g, r = .13 + .24 * sqrt((k + .5) / VN[g]); VP.push([s[0] + cos(an) * r * 1.1, s[1] + sin(an) * r, g, k / VN[g]]) } });
+const voters = { view: () => [(M.in ? M.x * .25 : sin(clock * .35) * .18), (M.in ? -M.y * .12 : .05), .95 * slim(), 0], tick() { },
+  at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3], n = VP.length, v = VP[i % n], g = v[2], s = VS[g], T = (clock / 2.2 + 10 - g) % 5, f = ease(clamp((T - v[3] * .22) * 5)) * (1 - ease(clamp((T - 1.9 - v[3] * .22) * 5))), th = b * TAU;
+    if (a < .10) { const q = .055 * (c < .5 ? 1 : .62), ring = clamp(1 - abs(T - .25) * 2.5); return put(s[0] + cos(th) * q * (1 + ring * .5), s[1] + sin(th) * q * (1 + ring * .5), .04, .8 + .4 * ring, 1, tint.work) }
+    if (a < .30) { const t = .2 + b * .62; return put(mix(s[0], v[0], t), mix(s[1], v[1], t), 0, .13 + .25 * f, .75, f > .5 ? tint.apps : INK) }
+    const q = .030 * sqrt(c); put(v[0] + cos(th) * q, v[1] + sin(th) * q + .008 * sin(clock * 1.4 + i % n), .02 * d + .05 * f, .85, .95, f > .5 ? tint.apps : tint.research) } };
+
 /* quiet states for pages that are for reading */
 const dust = { view: () => [clock * .03, .1, 1, 0], tick() { note = '' }, at(i) { const a = R[i * 4] * TAU, y = R[i * 4 + 1] * 2.6 - 1.3, r = .15 + 1.5 * R[i * 4 + 2]; let x = cos(a) * r, z = sin(a) * r; const f = near(x, y, .5); put(x + (x - M.x) * f * .7, y + (y - M.y) * f * .7 + sin(clock * .3 + a) * .02, z, .06 + .34 * R[i * 4 + 3] ** 5, .9) } };
-export const scenes = { colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
+export const scenes = { teeth, towers, voters, colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
 
 /* ---------- the engine ---------- */
 export const stats = { n: 0 };
