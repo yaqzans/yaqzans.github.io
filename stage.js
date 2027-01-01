@@ -310,17 +310,9 @@ const towers = { view: () => [(M.in ? M.x * .5 : sin(clock * .3) * .35), .20, .9
     const k = i % 8, x = (k - 3.5) * .31, z = k % 2 ? .15 : -.15, H = TB2[k] * (1 + .16 * sin(clock * .7 + k * 1.9)) * (M.in ? 1 + .25 * near(x, M.y, .5) : 1), th = b * TAU + clock * .25, edge = a < .22, y01 = edge ? (c < .5 ? 0 : 1) : (c + clock * (.05 + .05 * d)) % 1, r = .092 * (edge ? 1 : sqrt(d)), y = -.78 + y01 * H, hot = y > -.05;
     put(x + cos(th) * r, y, z + sin(th) * r, edge ? .7 : hot ? .95 : .30 + .15 * y01, hot ? 1 : .85, hot ? tint.apps : INK) } };
 
-/* voting: people around shared sources, and a whole group changes its mind at once */
-const VS = [[-.72, .46], [.58, .56], [-.02, -.02], [-.66, -.56], [.70, -.44]], VN = [13, 16, 21, 15, 17], VP = []; VS.forEach((s, g) => { for (let k = 0; k < VN[g]; k++) { const an = k * 2.39996 + g, r = .13 + .24 * sqrt((k + .5) / VN[g]); VP.push([s[0] + cos(an) * r * 1.1, s[1] + sin(an) * r, g, k / VN[g]]) } });
-const voters = { view: () => [(M.in ? M.x * .25 : sin(clock * .35) * .18), (M.in ? -M.y * .12 : .05), .95 * slim(), 0], tick() { },
-  at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3], n = VP.length, v = VP[i % n], g = v[2], s = VS[g], T = (clock / 2.2 + 10 - g) % 5, f = ease(clamp((T - v[3] * .22) * 5)) * (1 - ease(clamp((T - 1.9 - v[3] * .22) * 5))), th = b * TAU;
-    if (a < .10) { const q = .055 * (c < .5 ? 1 : .62), ring = clamp(1 - abs(T - .25) * 2.5); return put(s[0] + cos(th) * q * (1 + ring * .5), s[1] + sin(th) * q * (1 + ring * .5), .04, .8 + .4 * ring, 1, tint.work) }
-    if (a < .30) { const t = .2 + b * .62; return put(mix(s[0], v[0], t), mix(s[1], v[1], t), 0, .13 + .25 * f, .75, f > .5 ? tint.apps : INK) }
-    const q = .030 * sqrt(c); put(v[0] + cos(th) * q, v[1] + sin(th) * q + .008 * sin(clock * 1.4 + i % n), .02 * d + .05 * f, .85, .95, f > .5 ? tint.apps : tint.research) } };
-
 /* quiet states for pages that are for reading */
 const dust = { view: () => [clock * .03, .1, 1, 0], tick() { note = '' }, at(i) { const a = R[i * 4] * TAU, y = R[i * 4 + 1] * 2.6 - 1.3, r = .15 + 1.5 * R[i * 4 + 2]; let x = cos(a) * r, z = sin(a) * r; const f = near(x, y, .5); put(x + (x - M.x) * f * .7, y + (y - M.y) * f * .7 + sin(clock * .3 + a) * .02, z, .06 + .34 * R[i * 4 + 3] ** 5, .9) } };
-export const scenes = { teeth, towers, voters, colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
+export const scenes = { teeth, towers, colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
 
 /* ---------- the engine ---------- */
 export const stats = { n: 0 };
