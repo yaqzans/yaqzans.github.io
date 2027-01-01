@@ -1,3 +1,4 @@
+/* Copyright 2027 Shamvi Md Abdullah (https://shamvi.me). All rights reserved. The design, code and animations may not be copied or reused without permission. Not covered: the DINish font and the Z-Anatomy body model, which keep their own licences. */
 // One set of points that becomes every piece of work. Each scene says where point i belongs right now.
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, hypot, exp, floor, sqrt } = Math;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
