@@ -10,7 +10,7 @@ let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 21474836
 const R = new Float32Array(N * 4).map(rnd);              // four fixed random numbers per point
 const out = new Float32Array(7);                         // x y z  r g b  size, filled by the scenes
 const put = (x, y, z, b, s = 1, c = INK) => { out[0] = x; out[1] = y; out[2] = z; out[3] = c[0] * b; out[4] = c[1] * b; out[5] = c[2] * b; out[6] = s };
-const M = { x: 9, y: 9, rx: 9, ry: 9, in: false, down: false, t: 0 };  // the pointer, in stage units
+const M = { x: 9, y: 9, in: false, down: false, t: 0 };  // the pointer, in stage units
 const near = (x, y, r) => { const d = hypot(x - M.x, y - M.y) / r; return d < 1 ? (1 - d * d) ** 2 : 0 };
 export let note = '';                                    // live line of text under the title
 let body = null, data = null;
@@ -311,9 +311,9 @@ const towers = { view: () => [(M.in ? M.x * .5 : sin(clock * .3) * .35), .20, .9
     const k = i % 8, x = (k - 3.5) * .31, z = k % 2 ? .15 : -.15, H = TB2[k] * (1 + .16 * sin(clock * .7 + k * 1.9)) * (M.in ? 1 + .25 * near(x, M.y, .5) : 1), th = b * TAU + clock * .25, edge = a < .22, y01 = edge ? (c < .5 ? 0 : 1) : (c + clock * (.05 + .05 * d)) % 1, r = .092 * (edge ? 1 : sqrt(d)), y = -.78 + y01 * H, hot = y > -.05;
     put(x + cos(th) * r, y, z + sin(th) * r, edge ? .7 : hot ? .95 : .30 + .15 * y01, hot ? 1 : .85, hot ? tint.apps : INK) } };
 
-/* ---- the phone front page: five pictures of its own, driven by the scroll ---- */
-/* q runs 0 to 1 while a picture arrives, o runs 0 to 1 while it leaves, yw and pt are the angles it is seen from */
-let q = 1, o = 0, yw = 0, pt = 0; const turnBy = () => (o - (1 - q)) * .9, touch = () => M.in ? clamp(M.x, -1.2, 1.2) * .5 : 0;
+/* ---- the phone front page: five pictures of its own, ---- */
+/* q runs 0 to 1 while a picture builds itself, roll is how far it is from the middle of the screen, yw and pt are the angles it is seen from */
+let q = 1, o = 0, yw = 0, pt = 0, roll = 0; const turnBy = () => 0, touch = () => M.in ? clamp(M.x, -1.2, 1.2) * .5 : 0;
 const SLAB = [tint.work, INK, hue('#ffd98a'), INK, hue('#c98a2b')];
 const stack = { view: () => [.70 + turnBy() + touch() + sin(clock * .3) * .12, .52, .90, .02], tick() { }, at(i) {
     const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3], gap = .36 + (1 - ease(q)) * .30 - ease(o) * .22, S = .66;
@@ -355,28 +355,12 @@ const plane = { view: () => [.15 + turnBy() * .8 + touch() * .6, .26, .98, .02],
     let x, y, z, l; if (a < .68) { const E = PE[i % 7], f = b; x = mix(E[0][0], E[1][0], f); y = mix(E[0][1], E[1][1], f); z = mix(E[0][2], E[1][2], f); l = 1.05 } else { const T = PTRI[i % 3]; let u = b, v = c; if (u + v > 1) { u = 1 - u; v = 1 - v } x = T[0][0] + u * (T[1][0] - T[0][0]) + v * (T[2][0] - T[0][0]); y = T[0][1] + u * (T[1][1] - T[0][1]) + v * (T[2][1] - T[0][1]); z = T[0][2] + u * (T[1][2] - T[0][2]) + v * (T[2][2] - T[0][2]); l = .42 * T[3] }
     const S = .74; put(FA[0] + (FX[0] * x + FY[0] * y + FZ[0] * z) * S, FA[1] + (FX[1] * x + FY[1] * y + FZ[1] * z) * S, FA[2] + (FX[2] * x + FY[2] * y + FZ[2] * z) * S, l, .95) } };
 
-/* the ride: the scroll position decides how far each point has travelled from one picture to the next.
-   On the front page the picture stays put. On the other pages every picture sits in its own slot and scrolls with the words */
-const rim = { view: () => [0, 0, 1, 0], tick() { }, at(i) { const b = R[i * 4 + 1], c = R[i * 4 + 2], H = innerHeight, t = (b + clock * (.018 + .03 * c)) % 1, tw = .5 + .5 * sin(clock * 2 + i); put(side(i), (.5 - t) / FU, 0, i % 3 ? 0 : .22 + .55 * tw * c, .9, trip.hue || INK) } }, side = i => (i % 2 ? -1 : 1) * (innerWidth * .5 - 4 - R[i * 4 + 3] * 9) / (FU * innerHeight);
-export const trip = { dx: 0, hue: null, to: 0, at: 0, on: null, spots: null, floors: null, slots: null };
-const HOME = [hub, stack, hills, cube, stairs, plane]; let LEGSET = HOME, LV = [], flow = false, legA = 0, legF = 0; const P1 = new Float32Array(7), BAND = [0, 0, 0, 0], FU = .26, OF = [[0, 0, 1], [0, 0, 1]];
-const aim = (k, d) => { q = k ? clamp(1 + d / .42) : 1; o = clamp(d / .5); if (flow) { const f = OF[k - legA]; M.x = (M.rx - f[0]) / f[2]; M.y = (M.ry - f[1]) / f[2] } }, seen = k => { const v = LV[k], x = out[0], y = out[1], z = out[2], ca = cos(v[0]), sa = sin(v[0]), cb = cos(v[1]), sb = sin(v[1]), x1 = x * ca + z * sa, z1 = z * ca - x * sa; out[0] = x1 * v[2]; out[1] = (y * cb - z1 * sb) * v[2] + v[3]; out[2] = (y * sb + z1 * cb) * v[2]; if (flow) { const f = OF[k - legA], g = 1 - out[2] * .30; out[0] = out[0] * f[2] + f[0] * g; out[1] = out[1] * f[2] + f[1] * g } const gain = flow ? 1.65 : k ? 1.3 : 1; if (gain > 1) { out[3] *= gain; out[4] *= gain; out[5] *= gain; out[6] *= 1.22 } };
-const sceneOf = k => LEGSET[k] == man && !body ? dust : LEGSET[k];
-const ride = { view: () => [0, 0, 1, 0], start() { trip.at = trip.to; LV = []; flow = !!trip.slots; LEGSET = flow ? trip.slots.map(s => s.k == 'edge' ? rim : scenes[s.k] || dust) : HOME; if (flow) { const H = innerHeight, W = innerWidth, n = [.5, .5, FU]; for (let i = 0; i < N * 7; i += 7) { const g = 1 - from[i + 2] * .30; from[i] = ((place[0] - .5) * W / H + from[i] / g * place[2]) / FU * g; from[i + 1] = ((.5 - place[1]) + from[i + 1] / g * place[2]) / FU * g } place = n.slice(); want = n } },
-  tick(dt) { const top = LEGSET.length - 1; trip.at += (trip.to - trip.at) * (calm || FF ? 1 : min(1, dt * (flow ? 11 : 7))); if (abs(trip.to - trip.at) < .0004) trip.at = trip.to; const p = clamp(trip.at, 0, top); legA = max(0, min(top - 1, floor(p))); legF = top ? clamp((p - legA - .20) / .60) : 0;
-    if (flow) { const H = innerHeight; for (const k of [0, 1]) { const s = trip.slots[legA + k]; if (!s || s.k == 'edge') { BAND[k * 2] = BAND[k * 2 + 1] = -9e3; OF[k][0] = OF[k][1] = 0; OF[k][2] = 1; continue } const y = s.top - trip.scroll(), m = y + s.h / 2; BAND[k * 2] = y; BAND[k * 2 + 1] = y + s.h; OF[k][0] = trip.dx / (FU * H); OF[k][1] = (.5 - m / H) / FU; OF[k][2] = s.r / FU } ride.off = false } else ride.off = false;
-    for (let k = 0; k < LEGSET.length; k++) { if (k < legA || k > legA + 1 || (k == legA && legF >= 1) || (k > legA && legF <= 0)) { LV[k] = null; continue } const s = sceneOf(k); if (!LV[k] && s.start && s != hub) s.start(); aim(k, p - k); s.tick(dt); const v = s.view(); if (!LV[k] || s == man) LV[k] = v; else for (let j = 0; j < 4; j++) LV[k][j] += (v[j] - LV[k][j]) * min(1, dt * 6) }
-    if (!flow && trip.spots) { const A = trip.spots[legA], B = trip.spots[legA + 1], f = ease(legF); for (let k = 0; k < 3; k++) want[k] = mix(A[k], B[k], f) } if (!flow && trip.on) trip.on(trip.at) },
-  at(i) { const r = R[i * 4 + 3], f = legF <= 0 ? 0 : legF >= 1 ? 1 : ease(clamp(legF * 1.7 - r * .7)), p = clamp(trip.at, 0, LEGSET.length - 1); if (f < 1) { if (LV[legA]) { aim(legA, p - legA); yw = LV[legA][0]; pt = LV[legA][1]; sceneOf(legA).at(i); seen(legA) } if (f <= 0) return; P1.set(out) }
-    if (!LV[legA + 1]) return; aim(legA + 1, p - legA - 1); yw = LV[legA + 1][0]; pt = LV[legA + 1][1]; sceneOf(legA + 1).at(i); seen(legA + 1); if (f >= 1) return;
-    if (flow) { const H = innerHeight, u = FU * H, x = side(i), last = BAND[2] < -5e3, yA = (.5 * H - max(BAND[1] - 12, -40)) / u, yB = last ? out[1] : (.5 * H - min(BAND[2] + 12, H + 40)) / u, e1 = ease(clamp(f / .30)), e2 = ease(clamp((f - .70) / .30)), m = clamp((f - .30) / .40), run = (m + clock * (.05 + .05 * R[i * 4 + 2])) % 1, sh = .35 + .65 * sin(run * Math.PI); for (let k = 3; k < 7; k++) out[k] = mix(P1[k], out[k], f); if (f < .30) { out[0] = mix(P1[0], x, e1); out[1] = mix(P1[1], yA, e1); out[2] = P1[2] * (1 - e1) } else if (f > .70) { out[0] = mix(x, out[0], e2); out[1] = mix(yB, out[1], e2); out[2] *= e2 } else { out[0] = x; out[1] = mix(yA, yB, run); out[2] = 0; out[3] *= sh; out[4] *= sh; out[5] *= sh } return }
-    const arc = sin(f * Math.PI), an = R[i * 4] * TAU + p * 3.2, w = arc * (.16 + .34 * R[i * 4 + 1]); for (let k = 0; k < 7; k++) out[k] = mix(P1[k], out[k], f); out[0] += cos(an) * w; out[1] += sin(an) * w * .8; out[2] += arc * (R[i * 4 + 2] - .35) * 1.3 } };
-
 /* quiet states for pages that are for reading */
 const dust = { view: () => [clock * .03, .1, 1, 0], tick() { note = '' }, at(i) { const a = R[i * 4] * TAU, y = R[i * 4 + 1] * 2.6 - 1.3, r = .15 + 1.5 * R[i * 4 + 2]; let x = cos(a) * r, z = sin(a) * r; const f = near(x, y, .5); put(x + (x - M.x) * f * .7, y + (y - M.y) * f * .7 + sin(clock * .3 + a) * .02, z, .06 + .34 * R[i * 4 + 3] ** 5, .9) } };
-export const scenes = { trip: ride, teeth, towers, colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
+export const scenes = { teeth, towers, colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
 
 /* ---------- the engine ---------- */
+const VS_ = 'attribute vec3 a;attribute vec3 c;attribute float s;uniform vec4 v;uniform float z;varying vec3 k;void main(){float w=1./(1.-a.z*.30);gl_Position=vec4(v.xy+a.xy*v.zw*w,0.,1.);gl_PointSize=max(1.,s*z*w);k=c;}', FS_ = 'precision mediump float;varying vec3 k;void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q);if(d>.25)discard;gl_FragColor=vec4(k*smoothstep(.25,.10,d),1.);}';
 export const stats = { n: 0 };
 const FF = false;                // test only: skip to the settled picture
 let fresh = 0, step = 1, ffn = 0, clock = 0, cur = dust, name = 'dust', t0 = -9, place = [.66, .5, .4], want = [.66, .5, .4]; const LAST = 1.5;
@@ -384,42 +368,81 @@ const pos = new Float32Array(N * 7), from = new Float32Array(N * 7), V = [0, 0, 
 // the 3D body is most of the download, so it is fetched only when its page is opened
 let bodyJob = null; export const warm = () => bodyJob ||= fetch('body.bin').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer() }).then(b => { const f = FULL * 6; body = { m: new Int16Array(b, 0, FULL * 3), b: new Int16Array(b, f, FULL * 3), mn: new Int8Array(b, f * 2, FULL * 3), bn: new Int8Array(b, f * 2 + FULL * 3, FULL * 3), u: new Uint8Array(b, f * 2 + FULL * 6, FULL) } }).catch(() => { bodyJob = null });
 export async function show(k, where) {
-  if (where) want = where; if (name == 'dust') place = want.slice(); if (k == name) return; name = k; let s = k.startsWith('flow') ? ride : scenes[k] || dust; if (k == 'man' && !body) { await warm(); if (name != k) return; if (!body) s = dust }
+  if (where) want = where; if (name == 'dust') place = want.slice(); if (k == name) return; name = k; let s = scenes[k] || dust; if (k == 'man' && !body) { await warm(); if (name != k) return; if (!body) s = dust }
   from.set(pos); cur = s; s.start && s.start(); t0 = performance.now() / 1000; fresh = 1;
 }
+export const load = async () => { if (document.fonts) await Promise.race([Promise.all(['300', '400', '600'].map(w => document.fonts.load(w + ' 40px DINish'))), new Promise(r => setTimeout(r, 1500))]).catch(() => 0); data ||= await fetch('data.json').then(r => r.json()) };
+export const wide = { on: true };
 export async function boot(cv, onNote, onDoors) {
   if (document.fonts) await Promise.race([Promise.all(['300', '400', '600'].map(w => document.fonts.load(w + ' 40px DINish'))), new Promise(r => setTimeout(r, 1500))]).catch(() => 0);
-  data = await fetch('data.json').then(r => r.json());
+  data ||= await fetch('data.json').then(r => r.json());
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return false;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }, p = gl.createProgram();
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec3 a;attribute vec3 c;attribute float s;uniform vec4 v;uniform float z;varying vec3 k;void main(){float w=1./(1.-a.z*.30);gl_Position=vec4(v.xy+a.xy*v.zw*w,0.,1.);gl_PointSize=max(1.,s*z*w);k=c;}'));
-  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 k;void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q);if(d>.25)discard;gl_FragColor=vec4(k*smoothstep(.25,.10,d),1.);}'));
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_));
   gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW);
   for (const [n, k, o] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o) }
   const uv = gl.getUniformLocation(p, 'v'), uz = gl.getUniformLocation(p, 'z'); let W = 1, H = 1, dpr = 1, slow = 0;
   const size = () => { dpr = min(slow > 40 ? 1 : 2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height) }; size(); addEventListener('resize', size);
-  const track = e => { const s = place[2] * H; M.x = (e.clientX - place[0] * W) / s; M.y = (place[1] * H - e.clientY) / s; M.rx = M.x; M.ry = M.y; M.in = hypot(M.x, M.y) < 1.75; M.t = clock };
+  const track = e => { const s = place[2] * H; M.x = (e.clientX - place[0] * W) / s; M.y = (place[1] * H - e.clientY) / s; M.in = hypot(M.x, M.y) < 1.75; M.t = clock };
   addEventListener('pointermove', track, { passive: true }); addEventListener('pointerdown', e => { track(e); M.down = M.in && !e.target.closest('a,button') }); const up = e => { M.down = false; if (e.pointerType != 'mouse') M.in = false }; addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('pointerleave', () => M.in = false);
   let last = 0, said = '';
   const frame = ms => {
-    requestAnimationFrame(frame); if (document.hidden || ms - last < 11) return;          // 120 Hz screens gain nothing but heat
+    requestAnimationFrame(frame); if (!wide.on || document.hidden || ms - last < 11) return;          // 120 Hz screens gain nothing but heat
     const gap = (ms - last) / 1000 || .016, dt = min(.05, gap); last = ms; clock += dt; if (M.in && clock - M.t > 7 && !M.down) M.in = false;
-    for (let k = 0; k < 3; k++) place[k] += (want[k] - place[k]) * (calm ? 1 : min(1, dt * (cur == ride && !flow && trip.at > .02 ? 12 : 3.2))); if (FF && name != 'dust' && ffn++ < 6) { place = want.slice(); for (let q = 0; q < 16; q++) { clock += .05; cur.tick(.05) } } cur.tick(dt); const v = cur.view(); if (FF) V.splice(0, 4, ...v); for (let k = 0; k < 4; k++) V[k] = fresh && k == 0 ? v[0] : V[k] + (v[k] - V[k]) * min(1, dt * 6); fresh = 0; if (cur == man) V[0] = v[0]; if (cur == ride) { V[0] = V[1] = V[3] = 0; V[2] = 1 } const front = name == 'hub' || (cur == ride && !flow && legA == 0 && legF < .5 && LV[0]); if (cur == ride && ride.off) { gl.clear(gl.COLOR_BUFFER_BIT); stats.n++; return }
+    for (let k = 0; k < 3; k++) place[k] += (want[k] - place[k]) * (calm || (false) ? 1 : min(1, dt * 3.2)); if (FF && name != 'dust' && ffn++ < 6) { place = want.slice(); for (let q = 0; q < 16; q++) { clock += .05; cur.tick(.05) } } cur.tick(dt); const v = cur.view(); if (FF) V.splice(0, 4, ...v); for (let k = 0; k < 4; k++) V[k] = fresh && k == 0 ? v[0] : V[k] + (v[k] - V[k]) * min(1, dt * 6); fresh = 0; if (cur == man) V[0] = v[0];
     const ca = cos(V[0]), sa = sin(V[0]), cb = cos(V[1]), sb = sin(V[1]), sc = V[2], oy = V[3], T = calm || FF ? 9 : ms / 1000 - t0;
-    const lowY = cur == ride && !flow && trip.floors ? mix(trip.floors[legA], trip.floors[legA + 1], ease(legF)) : 0, hiY = lowY ? 54 * clamp(trip.at * 2.5) - 18 : 0;
     for (let i = 0, o = 0; i < N; i += step, o = i * 7) {
       cur.at(i); let x = out[0], y = out[1], z = out[2]; const x1 = x * ca + z * sa, z1 = z * ca - x * sa, y1 = y * cb - z1 * sb, z2 = y * sb + z1 * cb; x = x1 * sc; y = y1 * sc + oy; z = z2 * sc;
       const e = clamp((T - R[i * 4 + 3] * .75) / LAST);
       if (e < 1) { const k = ease(e), arc = sin(k * Math.PI), an = R[i * 4] * TAU + clock * .4; pos[o] = mix(from[o], x, k) + cos(an) * arc * .17; pos[o + 1] = mix(from[o + 1], y, k) + sin(an) * arc * .17; pos[o + 2] = mix(from[o + 2], z, k) + arc * (R[i * 4 + 1] - .5) * .8; for (let q = 3; q < 7; q++) pos[o + q] = mix(from[o + q], out[q], k) }
       else { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = out[3]; pos[o + 4] = out[4]; pos[o + 5] = out[5]; pos[o + 6] = out[6] }
-      if (front) { const w = 1 / (1 - pos[o + 2] * .30), k = clear(pos[o] * w, pos[o + 1] * w); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
-      if (cur == ride && flow) { const y = place[1] * H - pos[o + 1] / (1 - pos[o + 2] * .30) * place[2] * H, gx = abs(pos[o] / (1 - pos[o + 2] * .30) * place[2] * H), k = max(min(clamp((y - BAND[0]) / 14), clamp((BAND[1] - y) / 14)), min(clamp((y - BAND[2]) / 14), clamp((BAND[3] - y) / 14)), clamp((gx - W * .5 + 16) / 2)); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
-      if (lowY) { const y = place[1] * H - pos[o + 1] / (1 - pos[o + 2] * .30) * place[2] * H, k = min(clamp((lowY - y) / 22), clamp((y - hiY) / 18)); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
+      if (name == 'hub') { const w = 1 / (1 - pos[o + 2] * .30), k = clear(pos[o] * w, pos[o + 1] * w); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
     }
     const s = place[2]; gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos); gl.uniform4f(uv, place[0] * 2 - 1, 1 - place[1] * 2, s * 2 * H / W, s * 2); gl.uniform1f(uz, max(1.5, s * H * .0059 * sqrt(sqrt(FULL / N))) * dpr); gl.drawArrays(gl.POINTS, 0, N); stats.n++;
-    if (front) { const h = cur == ride ? LV[0] : V, ca = cos(h[0]), sa = sin(h[0]), cb = cos(h[1]), sb = sin(h[1]), pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w = 1 / (1 - z2 * .30); pts.push([place[0] * W + x1 * w * s * H, place[1] * H - y1 * w * s * H]); if (labels[i]) { const u = s * H, [x0, lw, lh] = labels[i], m = 10 / u, X = x1 * w, Y = y1 * w; LBOX[i][0] = X + x0 / u - m; LBOX[i][1] = X + (x0 + lw) / u + m; LBOX[i][2] = Y - lh / 2 / u - m; LBOX[i][3] = Y + lh / 2 / u + m } } onDoors(pts, hub.near) }
+    if (name == 'hub') { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w = 1 / (1 - z2 * .30); pts.push([place[0] * W + x1 * w * s * H, place[1] * H - y1 * w * s * H]); if (labels[i]) { const u = s * H, [x0, lw, lh] = labels[i], m = 10 / u, X = x1 * w, Y = y1 * w; LBOX[i][0] = X + x0 / u - m; LBOX[i][1] = X + (x0 + lw) / u + m; LBOX[i][2] = Y - lh / 2 / u - m; LBOX[i][3] = Y + lh / 2 / u + m } } onDoors(pts, hub.near) }
     if (note != said) { said = note; onNote(note) } if (gap < .025) slow = max(0, slow - .25); else if (gap > .034 && gap < .16 && clock > 3) { slow++; if (slow >= 41 && step == 1) { size(); step = 2; for (let i = 1; i < N; i += 2) pos[i * 7 + 6] = 0, pos.fill(9, i * 7, i * 7 + 2) } }
   }; requestAnimationFrame(frame); return true;
 }
+/* ---- phones ---- */
+/* Every picture is an ordinary part of the page with a small canvas of its own, so it scrolls exactly like the words do.
+   A picture builds itself out of loose dust when it comes into view, always finishes on its own, and turns back into dust as it leaves. */
+const PN = min(N, 5200), HOMEK = { stack, hills, cube, stairs, plane };
+export function pocket(onDoors) {
+  const pool = []; let list = [], on = false, last = 0, tops = () => 0, half = false, slow = 0, seenFirst = false;
+  const make = () => {
+    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null; cv.className = 'pic';
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }, p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1);
+    const pos = new Float32Array(PN * 7); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW);
+    for (const [n, k, o] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o) }
+    const v = { cv, gl, pos, uv: gl.getUniformLocation(p, 'v'), uz: gl.getUniformLocation(p, 'z'), slot: null, w: 0, h: 0 }; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); if (v.slot) v.slot.view = null; pool.splice(pool.indexOf(v), 1) }); return v
+  };
+  const fit = (v, s) => { const d = min(2, devicePixelRatio || 1), w = Math.round(s.w * d), h = Math.round(s.h * d); if (v.cv.width != w || v.cv.height != h) { v.cv.width = w; v.cv.height = h; v.gl.viewport(0, 0, w, h) } v.d = d };
+  const paint = (s, dt, H, y) => {
+    const v = s.view, hubby = s.k == 'hub', c = scenes[s.k] == man && !body ? dust : scenes[s.k] || HOMEK[s.k] || dust; fit(v, s);
+    const shown = min(H, y + s.h) - max(0, y); if (s.age < 0 && shown > min(s.h, H) * .22) { s.age = 0; c.start && c.start() } if (s.age >= 0) s.age += dt;
+    q = clamp((s.age - .1) / 1.5); o = 0; roll = clamp((y + s.h / 2) / H - .5, -.7, .7); M.in = false; M.x = M.y = 9; const r = s.r; place = [.5, .5, r / innerHeight];
+    c.tick(dt); const w = c.view(), A = s.ang; if (!A || c == man) s.ang = w; else for (let k = 0; k < 4; k++) A[k] += (w[k] - A[k]) * min(1, dt * 6);
+    const B = s.ang, flat = hubby || c == years || c == badge, a0 = B[0] + (flat ? 0 : roll * .55), a1 = B[1] + (flat ? 0 : roll * .16), ca = cos(a0), sa = sin(a0), cb = cos(a1), sb = sin(a1), sc = B[2], oy = B[3], T = calm || FF ? 9 : s.age, away = hubby || FF ? 0 : clamp((54 - (y + s.h * .62)) / (s.h * .36)), pos = v.pos, st = half ? 2 : 1, ax = s.w / s.h > 1 ? 1.15 : s.w / r * .5, ay = s.h / r * .5; yw = a0; pt = a1;
+    for (let i = 0, j = 0; i < PN; i++, j += 7) { if (st == 2 && i & 1) { pos[j + 6] = 0; pos[j] = 9; continue }
+      c.at(i); const X = out[0], Y = out[1], Z = out[2], x1 = X * ca + Z * sa, z1 = Z * ca - X * sa; let x = x1 * sc, y2 = (Y * cb - z1 * sb) * sc + oy, z = (Y * sb + z1 * cb) * sc, g = 1.35;
+      const d0 = R[i * 4 + 3], e = T > 1.3 ? 1 : ease(clamp((T - d0 * .40) / .80)), f = away > 0 ? 1 - ease(clamp(away * 1.5 - d0 * .5)) : 1, k = e * f;
+      if (k < 1) { const n = R[i * 4] * TAU + clock * .12, m = .25 + .85 * R[i * 4 + 1], cx = cos(n) * m * ax, cy = sin(n * 1.7 + d0 * 5) * (.2 + .7 * R[i * 4 + 2]) * ay, an = (1 - k) * k * 1.6; x = mix(cx, x, k) + cos(n * 3) * an * .3; y2 = mix(cy, y2, k) + sin(n * 3) * an * .3; z = mix((d0 - .5) * .9, z, k); g = mix(.42, 1.35, k) }
+      if (hubby) { const w1 = 1 / (1 - z * .30), h = clear(x * w1, y2 * w1); g *= h } const ed = (1 - clamp((abs(y2 / (1 - z * .30)) - ay * .90) / (ay * .09))); g *= half ? ed * 1.5 : ed;
+      pos[j] = x; pos[j + 1] = y2; pos[j + 2] = z; pos[j + 3] = out[3] * g; pos[j + 4] = out[4] * g; pos[j + 5] = out[5] * g; pos[j + 6] = out[6] }
+    const gl = v.gl; gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos); gl.uniform4f(v.uv, 0, 0, r * 2 / s.w, r * 2 / s.h); gl.uniform1f(v.uz, max(1.8, r * .0100) * (half ? 1.3 : 1) * v.d); gl.drawArrays(gl.POINTS, 0, PN);
+    if (hubby) { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / (1 - z2 * .30); pts.push([s.w / 2 + x1 * w1 * r, s.h / 2 - y1 * w1 * r]); if (labels[i]) { const [x0, lw, lh] = labels[i], m = 10 / r, X = x1 * w1, Y = y1 * w1; LBOX[i][0] = X + x0 / r - m; LBOX[i][1] = X + (x0 + lw) / r + m; LBOX[i][2] = Y - lh / 2 / r - m; LBOX[i][3] = Y + lh / 2 / r + m } } onDoors(pts) }
+  };
+  const loop = ms => {
+    if (!on) return; requestAnimationFrame(loop); if (document.hidden || ms - last < 11) return; const gap = (ms - last) / 1000, dt = min(.05, gap || .016); last = ms; clock += dt; const sy = tops(), H = innerHeight; let busy = 0;
+    for (const s of list) { const y = s.top - sy; s.y = y; s.vis = y < H + 60 && y + s.h > -60; if (!s.vis && s.view) { s.view.slot = null; s.view = null; s.age = -1; s.ang = null } }
+    for (const s of list) if (s.vis && s.w) { if (!s.view) { let v = pool.find(v => !v.slot); if (!v && pool.length < 3) { v = make(); if (v) pool.push(v) } if (!v) continue; v.slot = s; s.view = v; s.e.append(v.cv) } paint(s, dt, H, s.y); busy++ }
+    stats.n++; if (!busy) return; if (clock > 4 && gap > .034 && gap < .2) { if (++slow > 90) half = true } else slow = max(0, slow - .3)
+  };
+  const first = make(); if (!first) return null; pool.push(first);
+  return { pool, run(slots, top) { if (slots != list) { for (const s of list) { if (s.view) { s.view.cv.remove(); s.view.slot = null; s.view = null } } list = slots; for (const s of list) { s.age = -1; s.ang = null } } tops = top; if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop) } }, stop() { on = false; for (const s of list) if (s.view) { s.view.cv.remove(); s.view.slot = null; s.view = null } list = [] } }
+}
+
 export const debug = { M, N, get step() { return step } };
