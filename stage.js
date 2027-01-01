@@ -271,9 +271,30 @@ const talk = { view: () => [(M.in ? M.x * .2 : sin(clock * .3) * .12), -.04, .98
 /* apps: the shop front */
 const AWN = ['#e66147', '#f4f1ea'].map(hue), GLOW = hue('#ffd98a'); const shopf = { view: () => [(M.in ? M.x * .4 : sin(clock * .35) * .32), .10, slim(), .0], tick() { }, at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3]; if (a < .34) { const k = floor(b * 9), u = (k + c) / 9 * 1.9 - .95, t = d, lip = t > .82; if (lip) { const v = (c * 2 - 1), drop = sqrt(max(0, 1 - v * v)) * .10; return put(u, .30 - drop * R[(i * 4 + 6) % (N * 4)] + .012 * sin(clock * 1.6 + k), .42, .95, .95, AWN[k % 2]) } const q = t / .82; return put(u * mix(.90, 1, q), mix(.62, .30, q) + .006 * sin(clock * 1.6 + k), mix(.02, .42, q), .55 + .35 * (c < .08 || c > .92), .95, AWN[k % 2]) } if (a < .46) { const e = edge4(b, .86, .69); return put(e[0], -.13 + e[1], c < .6 ? 0 : -.35, c < .6 ? .85 : .25, .9) } if (a < .58) { const s = c < .62, e = s ? edge4(b, .33, .32) : edge4(b, .19, .42); return put((s ? -.40 : .46) + e[0], (s ? -.28 : -.40) + e[1], .01, .95, .95, s ? GLOW : INK) } if (a < .80) { const n = i % 12, x = -.61 + (n % 4) * .14, y = -.10 - floor(n / 4) * .185, on = .55 + .45 * sin(clock * 1.1 + n * 1.7), q = .048; const e = c < .5 ? edge4(b, q, q) : [(b * 2 - 1) * q, (d * 2 - 1) * q]; return put(x + e[0], y + e[1], .02, (c < .5 ? .95 : .55) * on, .95, APPC[n % 9]) } if (a < .84) { const th = b * TAU, r = .018 * sqrt(c); return put(.58 + cos(th) * r, -.42 + sin(th) * r, .03, 1, 1, GLOW) } if (a < .92) { const e = edge4(b, .52, .105); return put(e[0], .80 + e[1], .05, .9, .9, GLOW) } if (a < .97) { const k = floor(b * 5); return put(-.36 + k * .18 + (c - .5) * .11, .80 + (d - .5) * .10, .05, .8, .9, GLOW) } put((b * 2 - 1) * 1.15, -.83, (c - .5) * .9, .22, .8) } };
 
+/* graph colouring: a small piece lifts out of the network and is solved on its own */
+const GP = [], GE = []; for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) if (abs(q + r) <= 2) GP.push([(q + r / 2) * .46 + .05 * sin(q * 5 + r * 3), r * .40 + .05 * cos(q * 4 - r * 7), (((q - r) % 3) + 3) % 3, q, r]);
+GP.forEach((a, i) => GP.forEach((b, j) => { if (j > i && max(abs(a[3] - b[3]), abs(a[4] - b[4]), abs(a[3] + a[4] - b[3] - b[4])) == 1) GE.push([i, j]) }));
+const GC = [tint.research, tint.work, tint.about], GM = [[0, 0], [1, -1], [-1, 1], [-1, 0], [1, 0]], lifted = new Float32Array(GP.length);
+const colour = { view: () => [(M.in ? M.x * .5 : sin(clock * .35) * .38), .34 + (M.in ? -M.y * .15 : 0), .92 * slim(), .04], start() { lifted.fill(0) },
+  tick(dt) { const u = clock / 5, c = GM[floor(u) % 5], on = u % 1 < .78; GP.forEach((p, k) => { const inn = max(abs(p[3] - c[0]), abs(p[4] - c[1]), abs(p[3] + p[4] - c[0] - c[1])) <= 1; lifted[k] += ((on && inn ? 1 : 0) - lifted[k]) * min(1, dt * 3.2) }) },
+  at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3];
+    if (a < .58) { const k = i % GP.length, p = GP[k], l = lifted[k], th = b * TAU, u = c * 2 - 1, q = sqrt(1 - u * u), r = .062 + .022 * l; return put(p[0] + cos(th) * q * r, p[1] + sin(th) * q * r, l * .42 + u * r, (.34 + .72 * l) * (.55 + .45 * (u * .6 + .4)), .9 + .15 * l, GC[p[2]]) }
+    const e = GE[i % GE.length], A = GP[e[0]], B = GP[e[1]], la = lifted[e[0]], lb = lifted[e[1]], t = .16 + b * .68, l = min(la, lb), cut = abs(la - lb); put(mix(A[0], B[0], t) + (c - .5) * .008, mix(A[1], B[1], t) + (d - .5) * .008, mix(la, lb, t) * .42, (.24 + .55 * l) * (1 - .75 * cut), .8) } };
+
+/* whole slide: a tile scans the tissue and the worst area lights up */
+const GL = Array.from({ length: 17 }, (_, k) => { const g = k * 2.39996, r = .70 * sqrt((k + .5) / 17); return [cos(g) * r * .98, sin(g) * r * 1.02, .108 + .024 * sin(k * 7), 3 + k % 3, k * 1.7] }), SICK = k => clamp(1.25 - hypot(GL[k][0] - .30, GL[k][1] + .25) / .31);
+const scanAt = t => { const n = 6, u = (t * .42) % n, r = floor(u), v = u - r; return [(r % 2 ? 1 - v * 2 : v * 2 - 1) * .58, .56 - r * .225] };
+const slide = { view: () => [(M.in ? M.x * .35 : sin(clock * .35) * .28), (M.in ? -M.y * .12 : .06), .98 * slim(), 0], tick() { },
+  at(i) { const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3], sc = M.in ? [clamp(M.x, -.58, .58), clamp(M.y, -.58, .56)] : scanAt(clock), sx = sc[0], sy = sc[1];
+    if (a < .10) { const e = edge4(b, .80, .94); return put(e[0], e[1], 0, .62, .9) }
+    if (a < .16) { const e = edge4(b, .135, .135); return put(sx + e[0], sy + e[1], .05, 1.1, 1, tint.research) }
+    const k = i % 17, g = GL[k], th = b * TAU, ring = c < .62, w = 1 + .13 * sin(th * g[3] + g[4]) + SICK(k) * .16 * sin(th * 5 + g[4] * 3), r = g[2] * w * (ring ? 1 + (d - .5) * .22 : sqrt(d) * .42), x = g[0] + cos(th) * r, y = g[1] + sin(th) * r, inn = abs(x - sx) < .135 && abs(y - sy) < .135 ? 1 : 0, ill = SICK(k);
+    if (a > .90) { const m = b * TAU, q = .78 * sqrt(c); return put(cos(m) * q, sin(m) * q * 1.06, 0, .12, .75) }
+    put(x, y, 0, (ring ? .46 : .22) + inn * .55 + ill * (.34 + .16 * sin(clock * 2)), .88 + .1 * inn, ill > .35 ? tint.apps : INK) } };
+
 /* quiet states for pages that are for reading */
 const dust = { view: () => [clock * .03, .1, 1, 0], tick() { note = '' }, at(i) { const a = R[i * 4] * TAU, y = R[i * 4 + 1] * 2.6 - 1.3, r = .15 + 1.5 * R[i * 4 + 2]; let x = cos(a) * r, z = sin(a) * r; const f = near(x, y, .5); put(x + (x - M.x) * f * .7, y + (y - M.y) * f * .7 + sin(clock * .3 + a) * .02, z, .06 + .34 * R[i * 4 + 3] ** 5, .9) } };
-export const scenes = { blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
+export const scenes = { colour, slide, blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
 
 /* ---------- the engine ---------- */
 export const stats = { n: 0 };
