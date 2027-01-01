@@ -9,7 +9,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Shamvi Md Abdullah","url":"https://shamvi.me/","sameAs":["https://github.com/yaqzans","https://orcid.org/0009-0005-9717-9426"]}</script>
 <noscript><style>.page{display:block!important;position:static!important;visibility:visible!important;opacity:1!important}main,.scroll{position:static!important}body{overflow:auto!important}canvas,.back,.ring,.slot,.legs{display:none!important}.door{opacity:1!important;position:static!important;margin:0!important;transform:none!important}</style></noscript>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c0c0b'/%3E%3Cpath d='M9 10L23 12L15 23Z' stroke='%237d7a71' fill='none'/%3E%3Ccircle cx='9' cy='10' r='4' fill='%23ffb338'/%3E%3Ccircle cx='23' cy='12' r='4' fill='%2385bd8f'/%3E%3Ccircle cx='15' cy='23' r='4' fill='%23e66147'/%3E%3C/svg%3E">
-<link rel="modulepreload" href="stage.js?v=14"><link rel="preload" href="data.json" as="fetch" crossorigin><link rel="preload" href="fonts/dinish-300.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/dinish-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="stage.js?v=18"><link rel="preload" href="data.json" as="fetch" crossorigin><link rel="preload" href="fonts/dinish-300.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/dinish-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:DINish;font-weight:300;font-display:swap;src:url(fonts/dinish-300.woff2) format('woff2')}
 @font-face{font-family:DINish;font-weight:400;font-display:swap;src:url(fonts/dinish-400.woff2) format('woff2')}
@@ -92,7 +92,7 @@ a.it h3{display:inline;background:linear-gradient(var(--c),var(--c)) 0 100%/0 2p
 </style>
 <script>/* phones held upright get phone.js, everything else gets the page below */
 const PHONE=matchMedia('(max-width:760px) and (max-aspect-ratio:1/1)'),onPhone=PHONE.matches;PHONE.addEventListener('change',()=>setTimeout(()=>{if(PHONE.matches!=onPhone)location.reload()},250));
-if(onPhone){document.documentElement.className='ph';document.head.insertAdjacentHTML('beforeend','<link rel="modulepreload" href="phone.js?v=1">')}</script>
+if(onPhone){document.documentElement.className='ph';document.head.insertAdjacentHTML('beforeend','<link rel="modulepreload" href="phone.js?v=5">')}</script>
 <body data-c="home">
 <canvas id="c" aria-hidden="true"></canvas>
 <header><a class="me" href="#/">Shamvi Md Abdullah</a><nav aria-label="Main"><a href="#/work">Work</a><a href="#/research">Research</a><a href="#/projects">Projects</a><a href="#/cv">CV</a><a href="#/about">About</a></nav></header>
@@ -142,7 +142,7 @@ if(onPhone){document.documentElement.className='ph';document.head.insertAdjacent
 <a class="phone ring" href="#/" aria-label="Back out to the graph"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M22 20L38 23L42 36L29 42L19 32ZM22 20L29 42M38 23L19 32"/><circle cx="22" cy="20" r="3.4" fill="#ffb338"/><circle cx="38" cy="23" r="3.4" fill="#85bd8f"/><circle cx="42" cy="36" r="3.4" fill="#e66147"/><circle cx="29" cy="42" r="3.4" fill="#ece8de"/><circle cx="19" cy="32" r="3.4" fill="#bd9ed6"/></svg></a>
 <a class="back" href="#/" aria-label="Back to the front page"><span aria-hidden="true">&#8592;</span> Front page</a>
 <script type="module">
-if(onPhone)import('./phone.js?v=1').catch(e=>{console.error(e);document.documentElement.className='';document.head.insertAdjacentHTML('beforeend',document.querySelector('noscript').textContent)});else{
+if(onPhone)import('./phone.js?v=5').catch(e=>{console.error(e);document.documentElement.className='';document.head.insertAdjacentHTML('beforeend',document.querySelector('noscript').textContent)});else{
 let show=()=>{},warm=()=>{},door={on:-1},rd=null,ready=false;
 const el=p=>document.querySelector(`[data-p=${p}]`),ar=()=>innerWidth/innerHeight,low=()=>innerHeight<=520;
 const first={home:'hub',work:'blocks',research:'magnify',apps:'shopf',cv:'years',about:'badge'};let page='home',now={...first};
@@ -161,7 +161,7 @@ function go(){const p=(location.hash.replace('#/','')||'home').replace('projects
 document.fonts&&document.fonts.ready.then(()=>draw());if('scrollRestoration'in history)history.scrollRestoration='manual';addEventListener('resize',()=>{draw()});addEventListener('hashchange',go);
 go();   // words first, the animation joins when it is ready
 const plain=()=>document.body.classList.contains('placed')||document.body.classList.add('plain');setTimeout(plain,6000);
-import('./stage.js?v=14').then(m=>{show=m.show;warm=m.warm;if(page=='apps')warm();door=m.door;rd=m.read;rd.n=el('cv').querySelectorAll('h2').length;const size=()=>{const on=el('home').style;doors.forEach((d,i)=>{const s=d.firstElementChild,c=getComputedStyle(d);m.labels[i]=[parseFloat(c.paddingLeft)+parseFloat(c.marginLeft),s.getBoundingClientRect().width||s.offsetWidth||s.scrollWidth,parseFloat(getComputedStyle(s).fontSize)*1.15]})};size();addEventListener('resize',size);addEventListener('labels',size);document.fonts&&document.fonts.ready.then(size);const doorsAt=(pts,hot)=>{document.body.classList.remove('plain');document.body.classList.add('placed');pts.forEach((p,i)=>{doors[i].style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;doors[i].classList.toggle('hot',i==hot)})};return m.boot(document.getElementById('c'),()=>{},doorsAt).then(ok=>{if(ok!==false){ready=true;draw()}return ok})}).then(ok=>{if(ok===false)return plain();setTimeout(draw,200)}).catch(e=>{document.body.classList.add('still');plain();console.error(e)});
+import('./stage.js?v=18').then(m=>{show=m.show;warm=m.warm;if(page=='apps')warm();door=m.door;rd=m.read;rd.n=el('cv').querySelectorAll('h2').length;const size=()=>{const on=el('home').style;doors.forEach((d,i)=>{const s=d.firstElementChild,c=getComputedStyle(d);m.labels[i]=[parseFloat(c.paddingLeft)+parseFloat(c.marginLeft),s.getBoundingClientRect().width||s.offsetWidth||s.scrollWidth,parseFloat(getComputedStyle(s).fontSize)*1.15]})};size();addEventListener('resize',size);addEventListener('labels',size);document.fonts&&document.fonts.ready.then(size);const doorsAt=(pts,hot)=>{document.body.classList.remove('plain');document.body.classList.add('placed');pts.forEach((p,i)=>{doors[i].style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;doors[i].classList.toggle('hot',i==hot)})};return m.boot(document.getElementById('c'),()=>{},doorsAt).then(ok=>{if(ok!==false){ready=true;draw()}return ok})}).then(ok=>{if(ok===false)return plain();setTimeout(draw,200)}).catch(e=>{document.body.classList.add('still');plain();console.error(e)});
 }
 </script>
 </body></html>
