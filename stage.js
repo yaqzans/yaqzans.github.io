@@ -3,7 +3,7 @@
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, hypot, exp, floor, sqrt } = Math;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const FULL = 13000, N = matchMedia('(max-width:760px)').matches || matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4 ? 6000 : FULL;
+const FULL = 13000, weak = navigator.hardwareConcurrency <= 4, N = matchMedia('(max-width:760px) and (max-aspect-ratio:1/1)').matches ? (weak ? 9000 : FULL) : matchMedia('(max-width:760px)').matches || matchMedia('(pointer:coarse)').matches || weak ? 6000 : FULL;
 const slim = () => innerWidth < innerHeight * .8 ? .74 : 1; // wide shapes shrink on a phone held upright
 const INK = [.925, .91, .87];
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -406,58 +406,33 @@ export async function boot(cv, onNote, onDoors) {
   }; requestAnimationFrame(frame); return true;
 }
 /* ---- phones ---- */
-/* The laptop looks at the graph from outside. The phone dives into it: touch a dot and you fall through it to its page.
-   Scrolling is the quiet part. Only the words move. Pictures hold still, dissolve where they stand, and the next one settles in by
-   itself, so wherever the finger stops there is one whole picture and nothing in motion but its own breathing. */
-const DEEP = 13000, HOMEK = { stack, hills, cube, stairs, plane };
-export const world = { words: [], tilt: [0, 0], cut: null, now: 0 };
-export function fall(host, onDoors) {
-  const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) return null; cv.className = 'pic'; host.prepend(cv);
-  let P = null, uv, uz, W = 0, HC = 0, D = 2; const set = () => { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }; const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, DEEP * 28, gl.DYNAMIC_DRAW);
-    for (const [n, k, o] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o) } uv = gl.getUniformLocation(p, 'v'); uz = gl.getUniformLocation(p, 'z'); P = p; W = 0 };
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); P = null }); cv.addEventListener('webglcontextrestored', () => set());
-  const buf = new Float32Array(DEEP * 7); let list = [], on = false, last = 0, base = 0, count = (navigator.hardwareConcurrency || 8) <= 4 ? 8000 : DEEP, slow = 0, fresh = true, tx = 0, ty = 0, near0 = [], lastTop = 0, speed = 0, pinned = null, reach = 0; const veil = new Float32Array(DEEP).fill(1);
-  const fit = () => { const w = innerWidth, doc = host.offsetHeight, pin = list[0] && list[0].k == 'hub', h = pin ? innerHeight : Math.round(min(innerHeight * 2.1, doc)); if (w == W && h == HC && pin == pinned) return; pinned = pin; cv.style.position = pin ? 'fixed' : 'absolute'; if (pin) cv.style.transform = 'none'; fresh = true; W = w; HC = h; D = min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = HC * D; cv.style.height = HC + 'px'; gl.viewport(0, 0, cv.width, cv.height) };
-  const M9 = 9, cutNow = t => { const c = world.cut; if (!c) return [1, 1, 0]; const u = t - c.t; if (c.out) { const k = clamp(u / .40); return [c.dir > 0 ? 1 + 8 * k ** 2.4 : 1 / (1 + 5 * k * k), 1 - k * k, k] } const k = clamp(u / .95), e = 1 - (1 - k) ** 3; if (k >= 1) world.cut = null; return [c.dir > 0 ? mix(.16, 1, e) : mix(3.4, 1, e), clamp(k * 1.7), 0] };
-  const loop = ms => {
-    if (!on) return; requestAnimationFrame(loop); if (!P || document.hidden || ms - last < 11 || !list.length) return; const gap = (ms - last) / 1000, dt = min(.05, gap || .016); last = ms; clock += dt; fit();
-    const H = innerHeight, top = max(0, scrollY), mid = top + H * .5, doc = host.offsetHeight; if (pinned) base = top; else if (top < base + H * .12 && base > 0 || top + H > base + HC - H * .12 && base + HC < doc || fresh || base + HC > doc) { base = clamp(top - (HC - H) * .5, 0, max(0, doc - HC)); cv.style.transform = `translate3d(0,${base}px,0)` } fresh = false;
-    tx += (world.tilt[0] - tx) * min(1, dt * 4); ty += (world.tilt[1] - ty) * min(1, dt * 4); const soft = calm || FF;
-    // which picture belongs here. It changes at one place, and only once the page has slowed down
-    speed = mix(speed, abs(top - lastTop) / dt / H, .25); lastTop = top; let a = 0; while (a < list.length - 1 && mid >= mix(list[a].c, list[a + 1].c, list[a].k == 'hub' ? .36 : .52)) a++;
-    const A = list[a], calmNow = speed < 1.5, _ = reach = pinned ? min(70, speed * H * .04) : 0, here = s => home1 ? s == A : (() => { const y = s.c - top; return y > H * .02 && y < H * .93 })(), home1 = list[0].k == 'hub'; let others = 0; for (const s of list) { s.show ??= 0; if (s != A) others = max(others, s.show) }
-    const act = []; for (const s of list) { const on = here(s), go = on && calmNow && (!home1 || others < .12 || s.show > .12); s.show = soft ? +on : clamp(s.show + (go ? dt / (world.cut && !world.cut.out ? .45 : 1.15) : on ? 0 : -dt / .55)); if (s.show > 0 || on) act.push(s); else s.age = -1 }
-    const [zoom, glow, diving] = cutNow(ms / 1000), home = A.k == 'hub' || !!HOMEK[A.k]; near0 = world.words.filter(g => g.b > top - 60 && g.t < top + H + 60); chart(top, H);
-    const dustN = Math.round(count * .11); let wr = 0;
-    const pair = act.slice(0, 2); for (let k = 0; k < pair.length; k++) { const s = pair[k], e = 0, c = scenes[s.k] == man && !body ? dust : scenes[s.k] || HOMEK[s.k] || dust, hubby = s.k == 'hub', flat = hubby || c == years || c == badge;
-      if (s.age < 0) { s.age = 0; s.ang = null; c.start && c.start() } s.age += dt;
-      q = soft ? 1 : clamp(s.age / 2.2); o = 0; roll = 0; M.in = false; M.x = M.y = 9; place = [.5, .5, s.r / H]; c.tick(dt); const w = c.view(); if (!s.ang || c == man) s.ang = w; else for (let n = 0; n < 4; n++) s.ang[n] += (w[n] - s.ang[n]) * min(1, dt * 6);
-      if (!s.held) { s.sv *= exp(-dt * 1.6); s.spin += s.sv * dt; const back = Math.round(s.spin / TAU) * TAU; s.spin += (back - s.spin) * min(1, dt * 1.1) * (1 - min(1, abs(s.sv) * .6)) }
-      const a0 = s.ang[0] + s.spin + tx * .5 , a1 = s.ang[1] + ty * .35, ca = cos(a0), sa = sin(a0), cb = cos(a1), sb = sin(a1), sc = s.ang[2], oy = s.ang[3];
-      const gone = 0, size = s.r * zoom, form = soft ? 1 : s.show, dim = glow, cx = W * .5 + tx * 14, cy = (home1 ? top + H * s.at : s.c) + ty * 10, gain = (hubby ? 2.1 : home ? 1.7 : 1.5) * dim, psz = clamp(size * .0088, 1.3, 7) * D * (count < 7000 ? 1.25 : 1); yw = a0; pt = a1;
-      const nx = world.cut && world.cut.node >= 0 && hubby && world.cut.dir > 0 && world.cut.out ? world.cut.node : -1; let fx = 0, fy = 0; if (nx >= 0) { hx(nx, HA); fx = HA[0] * diving; fy = HA[1] * diving }
-      for (let i = k & 1; i < count - dustN; i += 2) { const j = wr++ * 7, v = (i >> 1) % N; c.at(v); let x = out[0], y = out[1], z = out[2]; const r1 = R[i * 4 + 1], r3 = R[i * 4 + 3];
-        const x1 = x * ca + z * sa, z1 = z * ca - x * sa; x = x1 * sc; z = (y * sb + z1 * cb) * sc; y = (y * cb - z1 * sb) * sc + oy; let g = gain;
-        if (form < 1) { const m = ease(clamp(form * 1.9 - r3 * .9)), n = R[i * 4] * TAU, t = (1 - m) * (.05 + .09 * r1); if (m <= 0) { buf[j + 6] = 0; buf[j] = -99; buf[j + 3] = buf[j + 4] = buf[j + 5] = 0; continue } g *= m; x += cos(n) * t; y += sin(n) * t; z += sin(n * 2) * t }
-        let pw = 1 / max(.22, 1 - z * .34); x = (x - fx) * pw; y = (y - fy) * pw; if (hubby && zoom == 1) g *= clear(x, y); put2(j, i, cx + x * size, cy - y * size, g, psz * (1 + (pw - 1) * 1.3), top, H) }
-      if (hubby) { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / (1 - z2 * .34), Q = (x1 - fx) * w1, V = (y1 - fy) * w1; pts.push([cx + Q * size, cy - V * size]); if (labels[i]) { const [x0, lw, lh] = labels[i], r = size, m = 10 / r; LBOX[i][0] = Q + x0 / r - m; LBOX[i][1] = Q + (x0 + lw) / r + m; LBOX[i][2] = V - lh / 2 / r - m; LBOX[i][3] = V + lh / 2 / r + m } } onDoors(pts, clamp(1 - top / (H * .10)) * (zoom == 1 ? 1 : glow * glow * glow)) } }
-    // a few still stars behind everything; they only rush past during a dive
-    for (let i = 0; i < dustN; i++) { const r0 = R[i * 4], r1 = R[i * 4 + 1], r2 = R[i * 4 + 2], r3 = R[i * 4 + 3], w1 = mix(1, zoom, .25 + .5 * r2), tw = .7 + .3 * sin(clock * (.3 + r2) + i); out[3] = out[4] = out[5] = .9; out[6] = 1; let Y = (r1 * 1.3 - top / H * (.015 + .05 * r2)) % 1.3; if (Y < 0) Y += 1.3; put2(wr++ * 7, i + 7, W * .5 + (r0 - .5) * W * 1.1 * w1 + tx * 22 * r2, top + H * .5 + (Y - .65) * H * w1 + ty * 18 * r2, (.06 + .44 * r3 ** 5) * tw * glow, (1 + r3 * 1.1) * D, top, H) }
-    gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf); gl.uniform4f(uv, -1, 1, 2 / W, -2 / HC); gl.uniform1f(uz, 1); gl.drawArrays(gl.POINTS, 0, wr); stats.n++;
-    if (stats.n > 60 && gap > .036 && gap < .2) { if (++slow > 24 && count > 7600) { count = max(7600, Math.round(count * .8)); slow = 0 } } else slow = max(0, slow - .25)
-  };
-  // writes one dot. Words are never covered: dots go out as a line of text comes near and come back slowly once it has passed
-  const CELL = 5; let map = new Float32Array(1), cols = 1, rows = 1, map0 = 0; const chart = (top, H) => {
-    cols = Math.ceil(W / CELL) + 1; rows = Math.ceil((H + 60) / CELL) + 1; map0 = top - 30; if (map.length != cols * rows) map = new Float32Array(cols * rows); map.fill(1);
-    for (const G of near0) for (const l of G.l) { const a = max(0, floor((l[1] - reach - 32 - map0) / CELL)), b = min(rows - 1, Math.ceil((l[3] + reach + 32 - map0) / CELL)), c0 = max(0, floor((l[0] - 32) / CELL)), c1 = min(cols - 1, Math.ceil((l[2] + 32) / CELL));
-      for (let v = a; v <= b; v++) { const y = map0 + v * CELL, dy = max(l[1] - reach - y, y - l[3] - reach, 0); for (let u = c0; u <= c1; u++) { const x = u * CELL, dx = max(l[0] - x, x - l[2], 0), k = clamp((sqrt(dx * dx + dy * dy) - 9) / 20), n = v * cols + u; if (k < map[n]) map[n] = k } } } };
-  const put2 = (j, i, x, y, g, size, top, H) => {
-    if (g < .012 || y < top - 20 || y > top + H + 20 || x < -12 || x > W + 12) { buf[j] = -99; buf[j + 6] = 0; buf[j + 3] = buf[j + 4] = buf[j + 5] = 0; veil[i] = 1; return }
-    const u = Math.round(x / CELL), v = Math.round((y - map0) / CELL), clearing = u < 0 || v < 0 || u >= cols || v >= rows ? 1 : map[v * cols + u];
-    veil[i] = clearing < veil[i] ? clearing : veil[i] + (clearing - veil[i]) * .07; g *= veil[i] * veil[i];
-    buf[j] = x; buf[j + 1] = y - base; buf[j + 2] = 0; buf[j + 3] = out[3] * g; buf[j + 4] = out[4] * g; buf[j + 5] = out[5] * g; buf[j + 6] = out[6] * size };
-  set(); return { run(slots) { if (slots != list) { list = slots; for (const s of list) { s.age = -1; s.ang = null; s.spin = s.sv = s.show = 0 } lastTop = scrollY; speed = 0; fresh = true } if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop) } }, stop() { on = false }, get count() { return count } }
+/* The same dots as the laptop. When the page changes subject the old picture lifts off and the new one rises out of the words. */
+export const touchAt = (x, y, on, down) => { M.in = on; M.down = down; M.x = x; M.y = y };
+export function swarm(cv) {
+  const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) return null; let uv, uz, W = 0, H = 0, D = 1, ok = false;
+  const B = new Float32Array(N * 7), F = new Float32Array(N * 7), set = () => { const sh = (t, s) => { const g = gl.createShader(t); gl.shaderSource(g, s); gl.compileShader(g); return g }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, B.byteLength, gl.DYNAMIC_DRAW);
+    for (const [n, k, a] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, a) } uv = gl.getUniformLocation(p, 'v'); uz = gl.getUniformLocation(p, 'z'); ok = true; W = 0 };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false }); cv.addEventListener('webglcontextrestored', set); set();
+  let nm = '', s = dust, t = 9, mode = 'up', ang = null, skip = 1, slow = 0; const pts = [], BX = new Float32Array(40);
+  return { pts, get skip() { return skip }, get name() { return nm }, get busy() { return t < 2 },
+    to(k, how) { if (k == nm) return; if (k == 'man' && !body) warm(); const first = !nm; nm = k; s = scenes[k] || dust; s.start && s.start(); F.set(B); t = calm ? 9 : 0; mode = first ? 'up' : how; ang = null },
+    draw(L, dt, gap) { if (!ok) return; if (cv.clientWidth != W || cv.clientHeight != H) { W = cv.clientWidth; H = cv.clientHeight; D = min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; gl.viewport(0, 0, cv.width, cv.height) }
+      const c = s == man && !body ? dust : s, hubby = nm == 'hub', z0 = L.zoom || 1, yb = L.from, up = mode == 'up' ? 1 : -1; clock += dt; t += dt; q = 1; o = 0; roll = 0; place = [.5, .5, L.r / H]; c.tick(dt); const w = c.view(); if (!ang || c == man) ang = w.slice(); else for (let n = 0; n < 4; n++) ang[n] += (w[n] - ang[n]) * min(1, dt * 6);
+      const ca = cos(ang[0]), sa = sin(ang[0]), cb = cos(ang[1]), sb = sin(ang[1]), sc = ang[2], oy = ang[3], R0 = L.r, gain = hubby ? 1.5 : 1.3, ps = clamp(R0 * .0088, 1.25, 4) * D * [1, 1.3, 1.5][skip - 1]; let fx = 0, fy = 0; if (L.node >= 0 && hubby) { hx(L.node, HA); fx = HA[0] * L.dive; fy = HA[1] * L.dive }
+      let nb = 0; if (L.boxes) for (const b of L.boxes) for (let k = 0; k < 4; k++) BX[nb++] = b[k]; const moving = t < 2.1; let wr = 0;
+      for (let i = 0; i < N; i += skip) { const j = i * 7; c.at(i); let x = out[0], y = out[1], z = out[2]; const r0 = R[i * 4], r1 = R[i * 4 + 1], r3 = R[i * 4 + 3], x1 = x * ca + z * sa, z1 = z * ca - x * sa; x = x1 * sc; z = (y * sb + z1 * cb) * sc; y = (y * cb - z1 * sb) * sc + oy; const pw = 1 / max(.25, 1 - z * .32);
+        let X = L.cx + (x - fx) * pw * R0 * z0, Y = L.cy - (y - fy) * pw * R0 * z0, g = gain, a0 = out[3], a1 = out[4], a2 = out[5], S = out[6] * ps * pw * (1 + (z0 - 1) * .12);
+        if (moving) {
+          if (mode == 'in') { const e = ease(clamp((t - r3 * .45) / 1.25)); X = mix(F[j], X, e); Y = mix(F[j + 1], Y, e); a0 = mix(F[j + 3] / gain, a0, e); a1 = mix(F[j + 4] / gain, a1, e); a2 = mix(F[j + 5] / gain, a2, e); S = mix(F[j + 6], S, e) }
+          else { const d = r3 * .38 + r1 * .12, e1 = clamp((t - d) / .48), e2 = clamp((t - d - .34) / 1.15);
+            if (e2 <= 0) { const k = e1 * e1; X = F[j] + sin(r0 * 40) * 10 * k; Y = F[j + 1] - up * k * (36 + 50 * r1); a0 = F[j + 3]; a1 = F[j + 4]; a2 = F[j + 5]; S = F[j + 6]; g = 1 - e1 }
+            else { const k = 1 - (1 - e2) ** 3.2, sway = (1 - k) * 16 * sin(r0 * 50 + k * 4), y0 = up > 0 ? yb + r1 * 14 : Y - 60 - 60 * r1; X = mix(L.cx + (X - L.cx) * .82, X, k) + sway; Y = mix(y0, Y, k); g *= min(1, e2 * 3.2) * (up > 0 ? clamp((yb + 8 - Y) / 44) : 1) } } }
+        // nothing is ever drawn behind a word
+        for (let b = 0; b < nb; b += 4) { if (X < BX[b] - 16 || X > BX[b + 2] + 16 || Y < BX[b + 1] - 16 || Y > BX[b + 3] + 16) continue; const m = max(BX[b] - X, X - BX[b + 2], 0) + max(BX[b + 1] - Y, Y - BX[b + 3], 0); g *= clamp((m - 4) / 12) }
+        if (L.floor) g *= clamp((L.floor - Y) / 30); g *= L.glow ?? 1;
+        B[j] = X; B[j + 1] = Y; B[j + 2] = 0; B[j + 3] = a0 * g; B[j + 4] = a1 * g; B[j + 5] = a2 * g; B[j + 6] = S }
+      if (hubby) for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / max(.25, 1 - z2 * .32); pts[i] = [L.cx + (x1 - fx) * w1 * R0 * z0, L.cy - (y1 - fy) * w1 * R0 * z0] }
+      gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, B); gl.uniform4f(uv, -1, 1, 2 / W, -2 / H); gl.uniform1f(uz, 1); gl.drawArrays(gl.POINTS, 0, N);
+      if (clock > .6 && gap > .024 && gap < .2) { slow += gap > .04 ? 2 : 1; if (slow > (skip > 1 ? 40 : 9) && skip < 3) { skip++; slow = 0; B.fill(0) } } else slow = max(0, slow - .3) } }
 }
-
 export const debug = { M, N, get step() { return step } };
