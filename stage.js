@@ -141,64 +141,13 @@ const bridge = {
   }
 };
 
-/* human and machine: one half as it is, one half on a grid */
-const half = {
-  view: () => [.0, 0, 1.6, -.62], tick(dt) { note = 'One half drawn, one half calculated'; cut += ((M.in ? clamp(M.x / 1.6, -.4, .4) : sin(clock * .6) * .16) - cut) * min(1, dt * 5) },
-  at(i) { const p = bodyAt(i, 0), li = max(0, -.45 * p[3] + .3 * p[4] + .8 * p[5]), g = .032; if (p[0] > cut) { const f = v => Math.round(v / g) * g; return put(f(p[0]), f(p[1]), f(p[2]), p[5] < -.1 ? .02 : .22 + .70 * li, 1.25) } put(p[0], p[1], p[2], p[5] < -.15 ? .03 : .08 + .85 * li, .95) }
-}; let cut = 0;
-
-/* seeing: an eye that looks at you */
-const gaze = [0, 0], EW = 1.02; let lid = 1, wide = .5, blink = 3;
-const lidU = x => .50 * lid * max(0, 1 - abs((x + .05) / EW) ** 2.3) ** .82 - .02 * x, lidD = x => -.33 * (.55 + .45 * lid) * max(0, 1 - abs((x - .06) / EW) ** 2.5) ** .9 - .02 * x;
-const eye = {
-  view: () => [0, 0, 1, .0],
-  tick(dt) {
-    const gx = M.in ? clamp(M.x * .42, -.34, .34) : sin(clock * .43) * .20 + sin(clock * 1.1) * .03, gy = M.in ? clamp(M.y * .28, -.13, .16) : sin(clock * .31) * .05, k = min(1, dt * (M.in ? 9 : 3)); gaze[0] += (gx - gaze[0]) * k; gaze[1] += (gy - gaze[1]) * k;
-    blink -= dt; if (blink < -.24) blink = 2.6 + Math.random() * 4.5; const shut = blink < 0 ? sin(-blink / .24 * Math.PI) : 0; lid += ((M.down ? .12 : 1 - .96 * shut) - lid) * min(1, dt * 30);
-    const near0 = M.in ? clamp(1 - hypot(M.x - gaze[0], M.y - gaze[1]) / .8) : .3 + .2 * sin(clock * .6); wide += (.66 - .34 * near0 - wide) * min(1, dt * 4); note = '';
-  },
-  at(i) {
-    const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3];
-    if (a < .50) {                                        // iris
-      const th = b * TAU, rp = .125 * (.62 + wide), ro = .395, u = c ** .78, r = rp + (ro - rp) * u, fib = .5 + .5 * sin(floor(b * 118) * 7.13), wob = sin(th * 9 + u * 5) * .008; let x = cos(th) * (r + wob), y = sin(th) * (r + wob); const sq = sqrt(max(.2, 1 - (gaze[0] / .9) ** 2)), px = gaze[0] + x * sq, py = gaze[1] + .045 + y, hid = py > lidU(px) - .012 || py < lidD(px) + .008; if (hid) return put(px, clamp(py, lidD(px), lidU(px)), .0, .05, .7);
-      const ring = exp(-(((u - .97) / .07) ** 2)), inner = exp(-(((u - .06) / .10) ** 2)), sh = clamp((lidU(px) - py) / .20), gl = hypot(px - gaze[0] + .13, py - gaze[1] - .19) < .062 ? 1 : 0; return put(px, py, .12, gl ? 1.35 : (.13 + .62 * fib * (1 - .45 * u) + .28 * inner - .10 * ring) * (.30 + .70 * sh), gl ? 1.3 : 1)
-    }
-    if (a < .64) { const x = (b * 2 - 1) * EW * .99, y = mix(lidD(x), lidU(x), c), g = hypot(x - gaze[0], y - gaze[1] - .045); return put(x, y, .02, g < .41 ? .02 : (.12 + .20 * (1 - (x / EW) ** 2)) * clamp((lidU(x) - y) / .16) , .85) }
-    if (a < .76) { const x = (b * 2 - 1) * EW, up = c < .62, y = up ? lidU(x) : lidD(x), t = d ** 2 * (up ? .022 : .012); return put(x, y + (up ? t : -t), .03, up ? 1 - .3 * abs(x) : .55, 1) }
-    if (a < .84) { const n = floor(b * 74), x = (n / 74 * 2 - 1) * EW * .95, up = n % 5 != 0, l = (up ? .15 : .06) * (.6 + .4 * sin(n * 3.7)) * (.7 + .5 * (x + 1) / 2), t = c, y = up ? lidU(x) : lidD(x); return put(x + x * .22 * t * l * 4 + t * t * .03, y + (up ? 1 : -1) * (t * l * (.55 + .5 * lid)) * (1 - .25 * t), .06 + t * .14, .80 * (1 - t * .8), .8) }
-    if (a < .92) { const x = (b * 2 - 1) * 1.18, cr = .66 + .02 * sin(x * 3) - .24 * x * x + .05 * x, t = (c - .5) * .11 * (1 - .55 * (x + 1.18) / 2.36), h = d; return put(x + h * .10 - .05, cr + t + h * .05, .02, .62 * (1 - abs(x) / 1.35) + .06, .85) }
-    const x = (b * 2 - 1) * 1.12, up = c < .5; put(x, up ? lidU(x) + .075 + .05 * d + .03 * (1 - lid) : lidD(x) - .05 - .34 * d * d, -.02, up ? .34 * (1 - abs(x) / 1.2) * (1 - d * .7) : .16 * (1 - d), .8)
-  }
-};
-
-/* reading: one word, three ways, the way people here really type it */
 const words = {}; function wordPts(t) { if (words[t]) return words[t]; const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), F = '600 190px "Nirmala UI","Noto Sans Bengali","Bangla Sangam MN",DINish,Bahnschrift,sans-serif'; x.font = F; const w = Math.ceil(x.measureText(t).width) + 40; c.width = w; c.height = 330; x.font = F; x.fillStyle = '#fff'; x.fillText(t, 20, 215); const d = x.getImageData(0, 0, w, 330).data, on = []; let lo = 330, hi = 0; for (let v = 0; v < 330; v += 2) for (let u = 0; u < w; u += 2) if (d[(v * w + u) * 4 + 3] > 130) { on.push([u, v]); lo = min(lo, v); hi = max(hi, v) } const k = min(2.0 / w, .80 / (hi - lo)), out = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const p = on[floor(R[i * 4 + 2] * on.length)], ed = [[-6, 0], [6, 0], [0, -6], [0, 6]].some(q => { const o = ((p[1] + q[1]) * w + p[0] + q[0]) * 4 + 3; return !(d[o] > 130) }); out[i * 3] = (p[0] + R[i * 4] * 2 - w / 2) * k; out[i * 3 + 1] = ((lo + hi) / 2 - p[1] - R[i * 4 + 1] * 2) * k; out[i * 3 + 2] = ed ? 1 : .34 } return words[t] = out }
 const say = (list, label) => { let at0 = 0, was = 0, sw = -9; return {
   view: () => [(M.in ? M.x : sin(clock * .4)) * .22, 0, 1, 0], start() { sw = -9 },
   tick() { const n = list.length, k = n < 2 ? 0 : M.in ? clamp(floor((M.x + .85) / 1.7 * n), 0, n - 1) : floor(clock / 3.6) % n; if (k != at0) { was = at0; at0 = k; sw = clock } note = label ? label[at0] : '' },
   at(i) { const q = wordPts(list[at0]), p = wordPts(list[was]), e = ease(clamp((clock - sw - R[i * 4 + 3] * .45) / .6)), j = i * 3, f = near(q[j], q[j + 1], .26); put(mix(p[j], q[j], e), mix(p[j + 1], q[j + 1], e) + sin(e * Math.PI) * (R[i * 4] - .5) * .22, f * .22 + sin(e * Math.PI) * .25 * (R[i * 4 + 1] - .5), mix(p[j + 2], q[j + 2], e) * (.85 + f * .5), .95) }
 } };
-const language = say(['\u09AD\u09BE\u09B7\u09BE', 'bhasha', 'language'], ['Bangla', 'Banglish', 'English']);
-
-/* reasoning: a graph that keeps no two neighbours the same colour */
-const PAL = [INK, amber, [.86, .32, .24], [.50, .68, .52]], GN = 38, gp = [], ge = [], gc = new Uint8Array(GN), glow = new Float32Array(GN); {
-  let tries = 0; while (gp.length < GN && tries++ < 9000) { const p = [rnd() * 2.1 - 1.05, rnd() * 1.7 - .85, rnd() * .9 - .45]; if (p[0] ** 2 / 1.2 + p[1] ** 2 / .8 < 1 && gp.every(q => hypot(p[0] - q[0], p[1] - q[1]) > .20)) gp.push(p) } while (gp.length < GN) gp.push([rnd() - .5, rnd() - .5, 0]);
-  gp.forEach((p, i) => gp.map((q, j) => [hypot(p[0] - q[0], p[1] - q[1], (p[2] - q[2]) * .5), j]).sort((a, b) => a[0] - b[0]).slice(1, 5).forEach(([, j]) => { if (!ge.some(e => (e[0] == i && e[1] == j) || (e[0] == j && e[1] == i))) ge.push([i, j]) }));
-} const nb = gp.map((_, i) => ge.filter(e => e[0] == i || e[1] == i).map(e => e[0] == i ? e[1] : e[0])), queue = []; for (let i = 0; i < GN; i++) { const u = nb[i].filter(j => j < i).map(j => gc[j]); gc[i] = [0, 1, 2, 3].find(c => !u.includes(c)) ?? 0 }
-let gt = 0, last0 = -1; const recolour = (i, c) => { gc[i] = c; glow[i] = 1; for (const j of nb[i]) if (gc[j] == c && !queue.includes(j)) queue.push(j) };
-const graph = {
-  view: () => [(M.in ? M.x * .35 : sin(clock * .25) * .5), (M.in ? -M.y * .2 : .1), .98, 0],
-  tick(dt) {
-    for (let i = 0; i < GN; i++) glow[i] *= exp(-dt * 2.4); gt -= dt; if (gt < 0) { gt = .16; if (queue.length) { const i = queue.shift(), cost = [0, 1, 2, 3].map(c => nb[i].filter(j => gc[j] == c).length + (c == gc[i] ? .5 : 0) + Math.random() * .3); recolour(i, cost.indexOf(min(...cost))) } else if (M.in) { let b = -1, bd = .16; gp.forEach((p, i) => { const d = hypot(p[0] * .98 - M.x, p[1] * .98 - M.y); if (d < bd) { bd = d; b = i } }); if (b >= 0 && b != last0) recolour(b, (gc[b] + 1 + floor(Math.random() * 3)) % 4); last0 = b } else if (Math.random() < .05) recolour(floor(Math.random() * GN), floor(Math.random() * 4)) }
-    const bad = ge.filter(e => gc[e[0]] == gc[e[1]]).length; note = bad ? `${bad} clash${bad > 1 ? 'es' : ''}, solving` : 'Solved. No two neighbours match'
-  },
-  at(i) {
-    const a = R[i * 4], b = R[i * 4 + 1], c = R[i * 4 + 2], d = R[i * 4 + 3];
-    if (i % 100 < 46) { const e = ge[floor(b * ge.length)], p = gp[e[0]], q = gp[e[1]], bad = gc[e[0]] == gc[e[1]], g = max(glow[e[0]], glow[e[1]]), j = (d - .5) * .005; return put(mix(p[0], q[0], c) + j, mix(p[1], q[1], c) + j, mix(p[2], q[2], c), bad ? 1.1 : .24 + .4 * g, .8, bad ? PAL[2] : INK) }
-    const n = floor(b * GN), p = gp[n], th = a * TAU, u = c * 2 - 1, r = .043 * (1 + glow[n] * .7), s = sqrt(1 - u * u), nx = cos(th) * s, ny = sin(th) * s; put(p[0] + nx * r, p[1] + ny * r, p[2] + u * r, (.25 + .8 * max(0, -.5 * nx + .45 * ny + .7 * u)) * (1 + glow[n] * .5), .95, PAL[gc[n]])
-  }
-};
-
+for (let i = N == FULL ? 417 : 555; i--;) rnd();          // keeps the front page layout exactly as it was
 /* the front door: the same graph, with one equal dot for every way in */
 export const tint = { work: [1, .70, .22], research: [.52, .74, .56], apps: [.90, .38, .28], cv: INK, about: [.74, .62, .84] };
 const DK = ['work', 'research', 'apps', 'cv', 'about'], HP = [INK, tint.work, tint.research, tint.apps, tint.about], DC = [1, 2, 3, 0, 4], tall = () => TALL; let TALL = innerWidth < innerHeight; addEventListener('resize', () => TALL = innerWidth < innerHeight);
@@ -324,31 +273,22 @@ const AWN = ['#e66147', '#f4f1ea'].map(hue), GLOW = hue('#ffd98a'); const shopf 
 
 /* quiet states for pages that are for reading */
 const dust = { view: () => [clock * .03, .1, 1, 0], tick() { note = '' }, at(i) { const a = R[i * 4] * TAU, y = R[i * 4 + 1] * 2.6 - 1.3, r = .15 + 1.5 * R[i * 4 + 2]; let x = cos(a) * r, z = sin(a) * r; const f = near(x, y, .5); put(x + (x - M.x) * f * .7, y + (y - M.y) * f * .7 + sin(clock * .3 + a) * .02, z, .06 + .34 * R[i * 4 + 3] ** 5, .9) } };
-const thread = { view: () => [0, 0, 1, 0], tick() { note = '' }, at(i) { const t = i / N, y = 1.25 - t * 2.5, k = near(0, y, .5), w = sin(y * 5 + clock * .7) * .05 + (R[i * 4] - .5) * (.012 + .10 * R[i * 4 + 1] ** 9), s = i % 2 ? 1 : -1, tw = cos(y * 7 + clock * .5); put(w + s * tw * .06, y, sin(y * 7 + clock * .5) * s * .06, (.14 + .5 * R[i * 4 + 2] ** 3) * clamp((.80 - y) * 6), .85) } };
-
-/* a photo, drawn with the same points */
-async function photo(n) { const im = new Image(); im.src = `media/p${n}.webp`; await im.decode(); const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data, k = 1.72 / max(w * .86, h), st = sqrt(w * h / N); const cols = Math.ceil(w / st), rows = Math.floor(N / cols);
-  return { view: () => [(M.in ? M.x : sin(clock * .3)) * .16, (M.in ? -M.y : 0) * .12, 1, 0], tick() { note = '' }, at(i) { const j = (i * 7919) % N, u = (j % cols + .5) * w / cols, v = (floor(j / cols) + .5) * h / rows; if (v >= h) return put(0, 0, 0, 0, 0); const o = (floor(v) * w + floor(u)) * 4, r = d[o] / 255, g = d[o + 1] / 255, b = d[o + 2] / 255, l = .3 * r + .6 * g + .1 * b, X = (u - w / 2) * k, Y = (h / 2 - v) * k, f = near(X, Y, .3); out[0] = X; out[1] = Y; out[2] = (l - .4) * .22 + f * .25; out[3] = r * 1.05 + .02; out[4] = g * 1.05 + .02; out[5] = b * 1.05 + .02; out[6] = 1.5 } } }
-
-/* any logo from the shop, in its own colours */
-const logos = {}; async function logo(k) { if (logos[k]) return logos[k]; if (k[0] == '#') return logos[k] = await photo(k.slice(1)); const im = new Image(); im.src = `img/sq-${k}.svg`; await im.decode(); const S = 132, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.drawImage(im, 0, 0, S, S); const d = x.getImageData(0, 0, S, S).data, pts = []; const step = S / sqrt(N * 1.04); for (let v = step / 2; v < S; v += step) for (let u = step / 2; u < S; u += step) { const o = (floor(v) * S + floor(u)) * 4; if (d[o + 3] > 120) pts.push([(u / S - .5) * 1.5, (.5 - v / S) * 1.5, d[o] / 255, d[o + 1] / 255, d[o + 2] / 255]) }
-  return logos[k] = { view: () => [(M.in ? M.x : sin(clock * .5)) * .38, (M.in ? M.y : cos(clock * .4)) * -.25, 1, 0], tick() { note = '' }, at(i) { const p = pts[(i * 7919) % pts.length], dup = i >= pts.length, l = max(p[2], p[3], p[4]), f = near(p[0], p[1], .34); out[0] = p[0]; out[1] = p[1]; out[2] = f * .30; const up = l < .22 ? 1.0 : 1; out[3] = max(.10, p[2] * up); out[4] = max(.10, p[3] * up); out[5] = max(.10, p[4] * up); out[6] = dup ? 0 : 1.25 } } }
-
-export const scenes = { blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, eye, language, graph, why: say(['\u0995\u09C7\u09A8', 'keno', 'why']), oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, half, dust, thread };
+export const scenes = { blocks, budget, gears, magnify, talk, shopf, badge, frames, cng, spike, capsule, form, years, cap, pho, ttt, hea, vie, con, liv, sur, hub, tangle, oshud: say(['\u0994\u09B7\u09A7', 'oshud', 'medicine'], ['Bangla', 'Banglish', 'English']), hand, pitch, vote, grid, man, blood, bridge, dust };
 
 /* ---------- the engine ---------- */
 export const stats = { n: 0 };
 const FF = false;                // test only: skip to the settled picture
 let fresh = 0, step = 1, ffn = 0, clock = 0, cur = dust, name = 'dust', t0 = -9, place = [.66, .5, .4], want = [.66, .5, .4]; const LAST = 1.5;
 const pos = new Float32Array(N * 7), from = new Float32Array(N * 7), V = [0, 0, 1, 0];
+// the 3D body is most of the download, so it is fetched only when its page is opened
+let bodyJob = null; export const warm = () => bodyJob ||= fetch('body.bin').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer() }).then(b => { const f = FULL * 6; body = { m: new Int16Array(b, 0, FULL * 3), b: new Int16Array(b, f, FULL * 3), mn: new Int8Array(b, f * 2, FULL * 3), bn: new Int8Array(b, f * 2 + FULL * 3, FULL * 3), u: new Uint8Array(b, f * 2 + FULL * 6, FULL) } }).catch(() => { bodyJob = null });
 export async function show(k, where) {
-  if (where) want = where; if (name == 'dust') place = want.slice(); if (k == name) return; name = k; let s = scenes[k]; if (!s) { s = await logo(k).catch(() => dust); if (name != k) return }
+  if (where) want = where; if (name == 'dust') place = want.slice(); if (k == name) return; name = k; let s = scenes[k] || dust; if (k == 'man' && !body) { await warm(); if (name != k) return; if (!body) s = dust }
   from.set(pos); cur = s; s.start && s.start(); t0 = performance.now() / 1000; fresh = 1;
 }
 export async function boot(cv, onNote, onDoors) {
   if (document.fonts) await Promise.race([Promise.all(['300', '400', '600'].map(w => document.fonts.load(w + ' 40px DINish'))), new Promise(r => setTimeout(r, 1500))]).catch(() => 0);
-  const [b, d] = await Promise.all([fetch('body.bin').then(r => r.arrayBuffer()), fetch('data.json').then(r => r.json())]); data = d; const f = FULL * 6;
-  body = { m: new Int16Array(b, 0, FULL * 3), b: new Int16Array(b, f, FULL * 3), mn: new Int8Array(b, f * 2, FULL * 3), bn: new Int8Array(b, f * 2 + FULL * 3, FULL * 3), u: new Uint8Array(b, f * 2 + FULL * 6, FULL) };
+  data = await fetch('data.json').then(r => r.json());
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return false;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }, p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec3 a;attribute vec3 c;attribute float s;uniform vec4 v;uniform float z;varying vec3 k;void main(){float w=1./(1.-a.z*.30);gl_Position=vec4(v.xy+a.xy*v.zw*w,0.,1.);gl_PointSize=max(1.,s*z*w);k=c;}'));
@@ -362,7 +302,8 @@ export async function boot(cv, onNote, onDoors) {
   addEventListener('pointermove', track, { passive: true }); addEventListener('pointerdown', e => { track(e); M.down = M.in && !e.target.closest('a,button') }); const up = e => { M.down = false; if (e.pointerType != 'mouse') M.in = false }; addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('pointerleave', () => M.in = false);
   let last = 0, said = '';
   const frame = ms => {
-    requestAnimationFrame(frame); if (document.hidden) return; const gap = (ms - last) / 1000 || .016, dt = min(.05, gap); last = ms; clock += dt; if (M.in && clock - M.t > 7 && !M.down) M.in = false;
+    requestAnimationFrame(frame); if (document.hidden || ms - last < 11) return;          // 120 Hz screens gain nothing but heat
+    const gap = (ms - last) / 1000 || .016, dt = min(.05, gap); last = ms; clock += dt; if (M.in && clock - M.t > 7 && !M.down) M.in = false;
     for (let k = 0; k < 3; k++) place[k] += (want[k] - place[k]) * (calm || (false) ? 1 : min(1, dt * 3.2)); if (FF && name != 'dust' && ffn++ < 6) { place = want.slice(); for (let q = 0; q < 16; q++) { clock += .05; cur.tick(.05) } } cur.tick(dt); const v = cur.view(); if (FF) V.splice(0, 4, ...v); for (let k = 0; k < 4; k++) V[k] = fresh && k == 0 ? v[0] : V[k] + (v[k] - V[k]) * min(1, dt * 6); fresh = 0; if (cur == man) V[0] = v[0];
     const ca = cos(V[0]), sa = sin(V[0]), cb = cos(V[1]), sb = sin(V[1]), sc = V[2], oy = V[3], T = calm || FF ? 9 : ms / 1000 - t0;
     for (let i = 0, o = 0; i < N; i += step, o = i * 7) {
