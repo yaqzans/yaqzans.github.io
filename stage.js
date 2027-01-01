@@ -7,7 +7,7 @@ const FULL = 13000, N = matchMedia('(max-width:760px)').matches || matchMedia('(
 const slim = () => innerWidth < innerHeight * .8 ? .74 : 1; // wide shapes shrink on a phone held upright
 const INK = [.925, .91, .87];
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const R = new Float32Array(N * 4).map(rnd);              // four fixed random numbers per point
+const R = new Float32Array(max(N, 10000) * 4); for (let i = 0; i < N * 4; i++) R[i] = rnd(); for (let i = N * 4; i < R.length; i++) R[i] = Math.random();              // four fixed random numbers per point
 const out = new Float32Array(7);                         // x y z  r g b  size, filled by the scenes
 const put = (x, y, z, b, s = 1, c = INK) => { out[0] = x; out[1] = y; out[2] = z; out[3] = c[0] * b; out[4] = c[1] * b; out[5] = c[2] * b; out[6] = s };
 const M = { x: 9, y: 9, in: false, down: false, t: 0 };  // the pointer, in stage units
@@ -406,43 +406,43 @@ export async function boot(cv, onNote, onDoors) {
   }; requestAnimationFrame(frame); return true;
 }
 /* ---- phones ---- */
-/* Every picture is an ordinary part of the page with a small canvas of its own, so it scrolls exactly like the words do.
-   A picture builds itself out of loose dust when it comes into view, always finishes on its own, and turns back into dust as it leaves. */
-const PN = min(N, 5200), HOMEK = { stack, hills, cube, stairs, plane };
-export function pocket(onDoors) {
-  const pool = []; let list = [], on = false, last = 0, tops = () => 0, half = false, slow = 0, seenFirst = false;
-  const make = () => {
-    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null; cv.className = 'pic';
-    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }, p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1);
-    const pos = new Float32Array(PN * 7); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW);
-    for (const [n, k, o] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o) }
-    const v = { cv, gl, pos, uv: gl.getUniformLocation(p, 'v'), uz: gl.getUniformLocation(p, 'z'), slot: null, w: 0, h: 0 }; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); if (v.slot) v.slot.view = null; pool.splice(pool.indexOf(v), 1) }); return v
-  };
-  const fit = (v, s) => { const d = min(2, devicePixelRatio || 1), w = Math.round(s.w * d), h = Math.round(s.h * d); if (v.cv.width != w || v.cv.height != h) { v.cv.width = w; v.cv.height = h; v.gl.viewport(0, 0, w, h) } v.d = d };
-  const paint = (s, dt, H, y) => {
-    const v = s.view, hubby = s.k == 'hub', c = scenes[s.k] == man && !body ? dust : scenes[s.k] || HOMEK[s.k] || dust; fit(v, s);
-    const shown = min(H, y + s.h) - max(0, y); if (s.age < 0 && shown > min(s.h, H) * .22) { s.age = 0; c.start && c.start() } if (s.age >= 0) s.age += dt;
-    q = clamp((s.age - .1) / 1.5); o = 0; roll = clamp((y + s.h / 2) / H - .5, -.7, .7); M.in = false; M.x = M.y = 9; const r = s.r; place = [.5, .5, r / innerHeight];
-    c.tick(dt); const w = c.view(), A = s.ang; if (!A || c == man) s.ang = w; else for (let k = 0; k < 4; k++) A[k] += (w[k] - A[k]) * min(1, dt * 6);
-    const B = s.ang, flat = hubby || c == years || c == badge, a0 = B[0] + (flat ? 0 : roll * .55), a1 = B[1] + (flat ? 0 : roll * .16), ca = cos(a0), sa = sin(a0), cb = cos(a1), sb = sin(a1), sc = B[2], oy = B[3], T = calm || FF ? 9 : s.age, away = hubby || FF ? 0 : clamp((54 - (y + s.h * .62)) / (s.h * .36)), pos = v.pos, st = half ? 2 : 1, ax = s.w / s.h > 1 ? 1.15 : s.w / r * .5, ay = s.h / r * .5; yw = a0; pt = a1;
-    for (let i = 0, j = 0; i < PN; i++, j += 7) { if (st == 2 && i & 1) { pos[j + 6] = 0; pos[j] = 9; continue }
-      c.at(i); const X = out[0], Y = out[1], Z = out[2], x1 = X * ca + Z * sa, z1 = Z * ca - X * sa; let x = x1 * sc, y2 = (Y * cb - z1 * sb) * sc + oy, z = (Y * sb + z1 * cb) * sc, g = 1.35;
-      const d0 = R[i * 4 + 3], e = T > 1.3 ? 1 : ease(clamp((T - d0 * .40) / .80)), f = away > 0 ? 1 - ease(clamp(away * 1.5 - d0 * .5)) : 1, k = e * f;
-      if (k < 1) { const n = R[i * 4] * TAU + clock * .12, m = .25 + .85 * R[i * 4 + 1], cx = cos(n) * m * ax, cy = sin(n * 1.7 + d0 * 5) * (.2 + .7 * R[i * 4 + 2]) * ay, an = (1 - k) * k * 1.6; x = mix(cx, x, k) + cos(n * 3) * an * .3; y2 = mix(cy, y2, k) + sin(n * 3) * an * .3; z = mix((d0 - .5) * .9, z, k); g = mix(.42, 1.35, k) }
-      if (hubby) { const w1 = 1 / (1 - z * .30), h = clear(x * w1, y2 * w1); g *= h } const ed = (1 - clamp((abs(y2 / (1 - z * .30)) - ay * .90) / (ay * .09))); g *= half ? ed * 1.5 : ed;
-      pos[j] = x; pos[j + 1] = y2; pos[j + 2] = z; pos[j + 3] = out[3] * g; pos[j + 4] = out[4] * g; pos[j + 5] = out[5] * g; pos[j + 6] = out[6] }
-    const gl = v.gl; gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos); gl.uniform4f(v.uv, 0, 0, r * 2 / s.w, r * 2 / s.h); gl.uniform1f(v.uz, max(1.8, r * .0100) * (half ? 1.3 : 1) * v.d); gl.drawArrays(gl.POINTS, 0, PN);
-    if (hubby) { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / (1 - z2 * .30); pts.push([s.w / 2 + x1 * w1 * r, s.h / 2 - y1 * w1 * r]); if (labels[i]) { const [x0, lw, lh] = labels[i], m = 10 / r, X = x1 * w1, Y = y1 * w1; LBOX[i][0] = X + x0 / r - m; LBOX[i][1] = X + (x0 + lw) / r + m; LBOX[i][2] = Y - lh / 2 / r - m; LBOX[i][3] = Y + lh / 2 / r + m } } onDoors(pts) }
-  };
+/* One swarm of dots lives in the page itself and follows the reader down it. Each picture owns a share of the dots, set by how near
+   it is to the middle of the screen, so they pour from one picture into the next while the page scrolls in the ordinary way.
+   Every dot is always on its way home, so wherever the finger stops, the picture finishes itself. */
+const SWARM = 10000, HOMEK = { stack, hills, cube, stairs, plane }, SIZE = { stack: .56, hills: .60, cube: .58, stairs: .60, plane: .46 };
+export function swarm(host, onDoors) {
+  const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) return null; cv.className = 'pic'; host.prepend(cv);
+  let P = null, uv, uz; const set = () => { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }; const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, SWARM * 28, gl.DYNAMIC_DRAW);
+    for (const [n, k, o] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o) } uv = gl.getUniformLocation(p, 'v'); uz = gl.getUniformLocation(p, 'z'); P = p; W = 0 };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); P = null }); cv.addEventListener('webglcontextrestored', () => set());
+  const buf = new Float32Array(SWARM * 7), X = new Float32Array(SWARM), Y = new Float32Array(SWARM), L = new Float32Array(SWARM), own = new Uint8Array(SWARM), share = new Float32Array(SWARM).map((_, i) => (i * .61803398875) % 1); let list = [], on = false, last = 0, W = 0, HC = 0, base = 0, count = SWARM, slow = 0, born = 0, D = 2, lastTop = 0, fresh = true;
+  const fit = () => { const w = innerWidth, doc = host.offsetHeight, h = Math.round(min(innerHeight * 2.1, doc)); if (w == W && h == HC) return; W = w; HC = h; D = min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = HC * D; cv.style.height = HC + 'px'; gl.viewport(0, 0, cv.width, cv.height) };
+  const ease2 = (a, b, t) => ease(clamp((t - a) / (b - a)));
   const loop = ms => {
-    if (!on) return; requestAnimationFrame(loop); if (document.hidden || ms - last < 11) return; const gap = (ms - last) / 1000, dt = min(.05, gap || .016); last = ms; clock += dt; const sy = tops(), H = innerHeight; let busy = 0;
-    for (const s of list) { const y = s.top - sy; s.y = y; s.vis = y < H + 60 && y + s.h > -60; if (!s.vis && s.view) { s.view.slot = null; s.view = null; s.age = -1; s.ang = null } }
-    for (const s of list) if (s.vis && s.w) { if (!s.view) { let v = pool.find(v => !v.slot); if (!v && pool.length < 3) { v = make(); if (v) pool.push(v) } if (!v) continue; v.slot = s; s.view = v; s.e.append(v.cv) } paint(s, dt, H, s.y); busy++ }
-    stats.n++; if (!busy) return; if (clock > 4 && gap > .034 && gap < .2) { if (++slow > 90) half = true } else slow = max(0, slow - .3)
+    if (!on) return; requestAnimationFrame(loop); if (!P || document.hidden || ms - last < 11 || !list.length) return; const gap = (ms - last) / 1000, dt = min(.05, gap || .016); last = ms; clock += dt; fit();
+    const H = innerHeight, top = max(0, scrollY), mid = top + H * .5, doc = host.offsetHeight; if (top < base + H * .12 && base > 0 || top + H > base + HC - H * .12 && base + HC < doc || fresh || base + HC > doc) { base = clamp(top - (HC - H) * .5, 0, max(0, doc - HC)); cv.style.transform = `translate3d(0,${base}px,0)` }
+    let a = 0; while (a < list.length - 1 && mid >= list[a + 1].c) a++; const A = list[a], B = list[a + 1], share2 = B ? ease2(.24, .74, (mid - A.c) / (B.c - A.c)) : 0, home = A.k == 'hub' || HOMEK[A.k], n = min(count, home ? SWARM : N);
+    for (const s of list) if (s != A && !(s == B && share2 > .002)) { s.age = -1; s.ang = null }
+    const jump = abs(top - lastTop) > H * .9; lastTop = top; const soft = calm || FF;
+    for (const [s, who] of [[A, 0], [B, 1]]) { if (!s || (who && share2 <= .002) || (!who && share2 >= .998)) continue;
+      const c = scenes[s.k] == man && !body ? dust : scenes[s.k] || HOMEK[s.k] || dust, hubby = s.k == 'hub', flat = hubby || c == years || c == badge; if (s.age < 0) { s.age = 0; c.start && c.start() } s.age += dt;
+      const off = (s.c - mid) / H; q = soft ? 1 : clamp(s.age / 1.5); o = 0; roll = clamp(off, -.9, .9); M.in = false; M.x = M.y = 9; place = [.5, .5, s.r / H]; c.tick(dt); const w = c.view(); if (!s.ang || c == man) s.ang = w; else for (let k = 0; k < 4; k++) s.ang[k] += (w[k] - s.ang[k]) * min(1, dt * 6);
+      if (!s.held) { s.sv *= exp(-dt * 1.6); s.spin += s.sv * dt; const back = Math.round(s.spin / TAU) * TAU; s.spin += (back - s.spin) * min(1, dt * 1.1) * (1 - min(1, abs(s.sv) * .6)) }
+      const a0 = s.ang[0] + s.spin + (flat ? 0 : roll * (home ? 1.5 : .8)), a1 = s.ang[1] + (flat ? 0 : roll * .30), ca = cos(a0), sa = sin(a0), cb = cos(a1), sb = sin(a1), sc = s.ang[2] * (hubby || soft ? 1 : 1.04 - abs(roll) * .22), oy = s.ang[3], r = s.r, cx = W / 2, cy = s.c, gain = home ? 1.4 : 1.6, psz = max(1.8, r * .0094) * D * (count < 6000 ? 1.25 : 1), pct = who ? share2 : 1 - share2, thin = 1 + (1 - pct) * .5; yw = a0; pt = a1;
+      for (let i = 0; i < n; i++) { if ((share[i] < share2) != !!who) continue; c.at(i); const ox = out[0], oy0 = out[1], oz = out[2], x1 = ox * ca + oz * sa, z1 = oz * ca - ox * sa, z = (oy0 * sb + z1 * cb) * sc, pw = 1 / (1 - z * .30); let tx = x1 * sc * pw, ty = ((oy0 * cb - z1 * sb) * sc + oy) * pw, g = gain * thin; if (hubby) g *= clear(tx, ty); tx = cx + tx * r; ty = cy - ty * r;
+        const e = R[i * 4 + 3], h = R[i * 4 + 1]; let px = X[i], py = Y[i]; const j = i * 7;
+        if (soft || fresh && !born) { if (soft) { px = tx; py = ty } else { const an = h * TAU, m = .2 + e; px = cx + cos(an) * W * m; py = top + H * .42 + sin(an) * H * .7 * m } } else if (jump || abs(ty - py) > H * 1.7) py = ty + (ty > py ? -1 : 1) * H * (.45 + .5 * e);
+        const dy = ty - py, d = hypot(tx - px, dy), far = clamp((abs(dy) - H * .20) / (H * .16)); if (far > 0) tx = mix(tx, i & 1 ? 3 + h * 12 : W - 3 - h * 12, far);
+        const sp = mix(20, 3.4 + 5.2 * e, clamp(d / (H * .22))), f = 1 - exp(-dt * sp); px += (tx - px) * min(1, f * (1 + far * 1.1)) ; py += dy * f; if (far > 0) { px += sin(clock * 5 + i) * .5; }
+        X[i] = px; Y[i] = py; const inA = min(py - A.top, A.top + A.h - py), inB = B ? min(py - B.top, B.top + B.h - py) : -99, rim = max(18 - px, px - W + 18), vis = clamp(max(max(inA, inB) / 12, rim / 3)); if (!hubby && A.k == 'hub' && inA > 0) g *= clear((px - cx) / A.r, (A.c - py) / A.r);
+        L[i] += (1 - L[i]) * min(1, dt * 3); g *= vis * L[i]; if (far > 0 && g < 1) g = max(g, vis * .5);
+        buf[j] = px; buf[j + 1] = py - base; buf[j + 2] = 0; buf[j + 3] = out[3] * g; buf[j + 4] = out[4] * g; buf[j + 5] = out[5] * g; buf[j + 6] = out[6] * psz * (1 + (pw - 1) * 1.2) }
+      if (hubby) { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / (1 - z2 * .30); pts.push([cx + x1 * w1 * r, cy - y1 * w1 * r]); if (labels[i]) { const [x0, lw, lh] = labels[i], m = 10 / r, Q = x1 * w1, V = y1 * w1; LBOX[i][0] = Q + x0 / r - m; LBOX[i][1] = Q + (x0 + lw) / r + m; LBOX[i][2] = V - lh / 2 / r - m; LBOX[i][3] = V + lh / 2 / r + m } } onDoors(pts) } }
+    born = 1; fresh = false; gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf); gl.uniform4f(uv, -1, 1, 2 / W, -2 / HC); gl.uniform1f(uz, 1); gl.drawArrays(gl.POINTS, 0, n); stats.n++;
+    if (clock > 4 && gap > .030 && gap < .2) { if (++slow > 50 && count > 4000) { count = Math.round(count * .7); slow = 0 } } else slow = max(0, slow - .3)
   };
-  const first = make(); if (!first) return null; pool.push(first);
-  return { pool, run(slots, top) { if (slots != list) { for (const s of list) { if (s.view) { s.view.cv.remove(); s.view.slot = null; s.view = null } } list = slots; for (const s of list) { s.age = -1; s.ang = null } } tops = top; if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop) } }, stop() { on = false; for (const s of list) if (s.view) { s.view.cv.remove(); s.view.slot = null; s.view = null } list = [] } }
+  set(); return { run(slots, scrolledBy = 0) { if (slots != list) { list = slots; for (const s of list) { s.age = -1; s.ang = null; s.spin = s.sv = 0 } for (let i = 0; i < SWARM; i++) Y[i] += scrolledBy; lastTop = scrollY; fresh = true } if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop) } }, stop() { on = false }, get count() { return count } }
 }
 
 export const debug = { M, N, get step() { return step } };
