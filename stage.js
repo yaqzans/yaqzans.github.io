@@ -7,7 +7,7 @@ const FULL = 13000, N = matchMedia('(max-width:760px)').matches || matchMedia('(
 const slim = () => innerWidth < innerHeight * .8 ? .74 : 1; // wide shapes shrink on a phone held upright
 const INK = [.925, .91, .87];
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const R = new Float32Array(max(N, 10000) * 4); for (let i = 0; i < N * 4; i++) R[i] = rnd(); for (let i = N * 4; i < R.length; i++) R[i] = Math.random();              // four fixed random numbers per point
+const R = new Float32Array(max(N, 13000) * 4); for (let i = 0; i < N * 4; i++) R[i] = rnd(); for (let i = N * 4; i < R.length; i++) R[i] = Math.random();              // four fixed random numbers per point
 const out = new Float32Array(7);                         // x y z  r g b  size, filled by the scenes
 const put = (x, y, z, b, s = 1, c = INK) => { out[0] = x; out[1] = y; out[2] = z; out[3] = c[0] * b; out[4] = c[1] * b; out[5] = c[2] * b; out[6] = s };
 const M = { x: 9, y: 9, in: false, down: false, t: 0 };  // the pointer, in stage units
@@ -406,43 +406,53 @@ export async function boot(cv, onNote, onDoors) {
   }; requestAnimationFrame(frame); return true;
 }
 /* ---- phones ---- */
-/* One swarm of dots lives in the page itself and follows the reader down it. Each picture owns a share of the dots, set by how near
-   it is to the middle of the screen, so they pour from one picture into the next while the page scrolls in the ordinary way.
-   Every dot is always on its way home, so wherever the finger stops, the picture finishes itself. */
-const SWARM = 10000, HOMEK = { stack, hills, cube, stairs, plane }, SIZE = { stack: .56, hills: .60, cube: .58, stairs: .60, plane: .46 };
-export function swarm(host, onDoors) {
+/* The laptop looks at the graph from outside. The phone falls into it. Every picture hangs somewhere ahead in the dark: first a far
+   glow, then a cloud, then the thing itself, and then it opens up around you as you pass through. The page scrolls in the ordinary
+   way; only the camera reads the scroll, so every place a finger can stop is simply a place in the dark. */
+const DEEP = 13000, HOMEK = { stack, hills, cube, stairs, plane };
+export const world = { words: [], tilt: [0, 0], cut: null, now: 0 };
+export function fall(host, onDoors) {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) return null; cv.className = 'pic'; host.prepend(cv);
-  let P = null, uv, uz; const set = () => { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }; const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, SWARM * 28, gl.DYNAMIC_DRAW);
+  let P = null, uv, uz, W = 0, HC = 0, D = 2; const set = () => { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }; const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS_)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS_)); gl.linkProgram(p); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.clearColor(.047, .047, .043, 1); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, DEEP * 28, gl.DYNAMIC_DRAW);
     for (const [n, k, o] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, o) } uv = gl.getUniformLocation(p, 'v'); uz = gl.getUniformLocation(p, 'z'); P = p; W = 0 };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); P = null }); cv.addEventListener('webglcontextrestored', () => set());
-  const buf = new Float32Array(SWARM * 7), X = new Float32Array(SWARM), Y = new Float32Array(SWARM), L = new Float32Array(SWARM), own = new Uint8Array(SWARM), share = new Float32Array(SWARM).map((_, i) => (i * .61803398875) % 1); let list = [], on = false, last = 0, W = 0, HC = 0, base = 0, count = SWARM, slow = 0, born = 0, D = 2, lastTop = 0, fresh = true;
+  const buf = new Float32Array(DEEP * 7), shove = new Float32Array(DEEP); let list = [], on = false, last = 0, base = 0, count = (navigator.hardwareConcurrency || 8) <= 4 ? 8000 : DEEP, slow = 0, fresh = true, tx = 0, ty = 0, near0 = [];
   const fit = () => { const w = innerWidth, doc = host.offsetHeight, h = Math.round(min(innerHeight * 2.1, doc)); if (w == W && h == HC) return; W = w; HC = h; D = min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = HC * D; cv.style.height = HC + 'px'; gl.viewport(0, 0, cv.width, cv.height) };
-  const ease2 = (a, b, t) => ease(clamp((t - a) / (b - a)));
+  const M9 = 9, cutNow = t => { const c = world.cut; if (!c) return [1, 1, 0]; const u = t - c.t; if (c.out) { const k = clamp(u / .40); return [c.dir > 0 ? 1 + 8 * k ** 2.4 : 1 / (1 + 5 * k * k), 1 - k * k, k] } const k = clamp(u / .95), e = 1 - (1 - k) ** 3; if (k >= 1) world.cut = null; return [c.dir > 0 ? mix(.16, 1, e) : mix(3.4, 1, e), clamp(k * 1.7), 0] };
   const loop = ms => {
     if (!on) return; requestAnimationFrame(loop); if (!P || document.hidden || ms - last < 11 || !list.length) return; const gap = (ms - last) / 1000, dt = min(.05, gap || .016); last = ms; clock += dt; fit();
-    const H = innerHeight, top = max(0, scrollY), mid = top + H * .5, doc = host.offsetHeight; if (top < base + H * .12 && base > 0 || top + H > base + HC - H * .12 && base + HC < doc || fresh || base + HC > doc) { base = clamp(top - (HC - H) * .5, 0, max(0, doc - HC)); cv.style.transform = `translate3d(0,${base}px,0)` }
-    let a = 0; while (a < list.length - 1 && mid >= list[a + 1].c) a++; const A = list[a], B = list[a + 1], share2 = B ? ease2(.24, .74, (mid - A.c) / (B.c - A.c)) : 0, home = A.k == 'hub' || HOMEK[A.k], n = min(count, home ? SWARM : N);
-    for (const s of list) if (s != A && !(s == B && share2 > .002)) { s.age = -1; s.ang = null }
-    const jump = abs(top - lastTop) > H * .9; lastTop = top; const soft = calm || FF;
-    for (const [s, who] of [[A, 0], [B, 1]]) { if (!s || (who && share2 <= .002) || (!who && share2 >= .998)) continue;
-      const c = scenes[s.k] == man && !body ? dust : scenes[s.k] || HOMEK[s.k] || dust, hubby = s.k == 'hub', flat = hubby || c == years || c == badge; if (s.age < 0) { s.age = 0; c.start && c.start() } s.age += dt;
-      const off = (s.c - mid) / H; q = soft ? 1 : clamp(s.age / 1.5); o = 0; roll = clamp(off, -.9, .9); M.in = false; M.x = M.y = 9; place = [.5, .5, s.r / H]; c.tick(dt); const w = c.view(); if (!s.ang || c == man) s.ang = w; else for (let k = 0; k < 4; k++) s.ang[k] += (w[k] - s.ang[k]) * min(1, dt * 6);
+    const H = innerHeight, top = max(0, scrollY), mid = top + H * .5, doc = host.offsetHeight; if (top < base + H * .12 && base > 0 || top + H > base + HC - H * .12 && base + HC < doc || fresh || base + HC > doc) { base = clamp(top - (HC - H) * .5, 0, max(0, doc - HC)); cv.style.transform = `translate3d(0,${base}px,0)` } fresh = false;
+    tx += (world.tilt[0] - tx) * min(1, dt * 4); ty += (world.tilt[1] - ty) * min(1, dt * 4); const soft = calm || FF;
+    // where the camera is, counted in pictures: it lingers at each one and hurries between them
+    let a = 0; while (a < list.length - 1 && mid >= list[a + 1].c) a++; const A = list[a], B = list[a + 1], u = B ? clamp((mid - A.c) / (B.c - A.c)) : 0, past = B ? 0 : max(0, (mid - A.c) / H - .06), p = a + u - sin(u * TAU) / TAU * .72 + past * (HOMEK[A.k] ? .22 : 1.15);
+    const [zoom, glow, diving] = cutNow(ms / 1000), home = A.k == 'hub' || !!HOMEK[A.k]; near0 = world.words.filter(g => g.b > top - 60 && g.t < top + H + 60); for (const s of list) if (s != A && s != B) s.age = -1;
+    const dustN = Math.round(count * .11); let wr = 0;
+    for (const [s, k] of [[A, a], [B, a + 1]]) { if (!s) continue; const e = k - p, c = scenes[s.k] == man && !body ? dust : scenes[s.k] || HOMEK[s.k] || dust, hubby = s.k == 'hub', flat = hubby || c == years || c == badge;
+      if (s.age < 0) { s.age = 0; s.ang = null; c.start && c.start() } s.age += dt;
+      q = soft ? 1 : clamp(1.02 - max(0, e - .04) * 1.25); o = clamp(-e); roll = 0; M.in = false; M.x = M.y = 9; place = [.5, .5, s.r / H]; c.tick(dt); const w = c.view(); if (!s.ang || c == man) s.ang = w; else for (let n = 0; n < 4; n++) s.ang[n] += (w[n] - s.ang[n]) * min(1, dt * 6);
       if (!s.held) { s.sv *= exp(-dt * 1.6); s.spin += s.sv * dt; const back = Math.round(s.spin / TAU) * TAU; s.spin += (back - s.spin) * min(1, dt * 1.1) * (1 - min(1, abs(s.sv) * .6)) }
-      const a0 = s.ang[0] + s.spin + (flat ? 0 : roll * (home ? 1.5 : .8)), a1 = s.ang[1] + (flat ? 0 : roll * .30), ca = cos(a0), sa = sin(a0), cb = cos(a1), sb = sin(a1), sc = s.ang[2] * (hubby || soft ? 1 : 1.04 - abs(roll) * .22), oy = s.ang[3], r = s.r, cx = W / 2, cy = s.c, gain = home ? 1.4 : 1.6, psz = max(1.8, r * .0094) * D * (count < 6000 ? 1.25 : 1), pct = who ? share2 : 1 - share2, thin = 1 + (1 - pct) * .5; yw = a0; pt = a1;
-      for (let i = 0; i < n; i++) { if ((share[i] < share2) != !!who) continue; c.at(i); const ox = out[0], oy0 = out[1], oz = out[2], x1 = ox * ca + oz * sa, z1 = oz * ca - ox * sa, z = (oy0 * sb + z1 * cb) * sc, pw = 1 / (1 - z * .30); let tx = x1 * sc * pw, ty = ((oy0 * cb - z1 * sb) * sc + oy) * pw, g = gain * thin; if (hubby) g *= clear(tx, ty); tx = cx + tx * r; ty = cy - ty * r;
-        const e = R[i * 4 + 3], h = R[i * 4 + 1]; let px = X[i], py = Y[i]; const j = i * 7;
-        if (soft || fresh && !born) { if (soft) { px = tx; py = ty } else { const an = h * TAU, m = .2 + e; px = cx + cos(an) * W * m; py = top + H * .42 + sin(an) * H * .7 * m } } else if (jump || abs(ty - py) > H * 1.7) py = ty + (ty > py ? -1 : 1) * H * (.45 + .5 * e);
-        const dy = ty - py, d = hypot(tx - px, dy), far = clamp((abs(dy) - H * .20) / (H * .16)); if (far > 0) tx = mix(tx, i & 1 ? 3 + h * 12 : W - 3 - h * 12, far);
-        const sp = mix(20, 3.4 + 5.2 * e, clamp(d / (H * .22))), f = 1 - exp(-dt * sp); px += (tx - px) * min(1, f * (1 + far * 1.1)) ; py += dy * f; if (far > 0) { px += sin(clock * 5 + i) * .5; }
-        X[i] = px; Y[i] = py; const inA = min(py - A.top, A.top + A.h - py), inB = B ? min(py - B.top, B.top + B.h - py) : -99, rim = max(18 - px, px - W + 18), vis = clamp(max(max(inA, inB) / 12, rim / 3)); if (!hubby && A.k == 'hub' && inA > 0) g *= clear((px - cx) / A.r, (A.c - py) / A.r);
-        L[i] += (1 - L[i]) * min(1, dt * 3); g *= vis * L[i]; if (far > 0 && g < 1) g = max(g, vis * .5);
-        buf[j] = px; buf[j + 1] = py - base; buf[j + 2] = 0; buf[j + 3] = out[3] * g; buf[j + 4] = out[4] * g; buf[j + 5] = out[5] * g; buf[j + 6] = out[6] * psz * (1 + (pw - 1) * 1.2) }
-      if (hubby) { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / (1 - z2 * .30); pts.push([cx + x1 * w1 * r, cy - y1 * w1 * r]); if (labels[i]) { const [x0, lw, lh] = labels[i], m = 10 / r, Q = x1 * w1, V = y1 * w1; LBOX[i][0] = Q + x0 / r - m; LBOX[i][1] = Q + (x0 + lw) / r + m; LBOX[i][2] = V - lh / 2 / r - m; LBOX[i][3] = V + lh / 2 / r + m } } onDoors(pts) } }
-    born = 1; fresh = false; gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf); gl.uniform4f(uv, -1, 1, 2 / W, -2 / HC); gl.uniform1f(uz, 1); gl.drawArrays(gl.POINTS, 0, n); stats.n++;
-    if (clock > 4 && gap > .030 && gap < .2) { if (++slow > 50 && count > 4000) { count = Math.round(count * .7); slow = 0 } } else slow = max(0, slow - .3)
+      const a0 = s.ang[0] + s.spin + tx * .5 - (flat ? 0 : clamp(e, -1, 1) * (home ? 1.1 : .7)), a1 = s.ang[1] + ty * .35 + (flat ? 0 : clamp(e, -1, 1) * .22), ca = cos(a0), sa = sin(a0), cb = cos(a1), sb = sin(a1), sc = s.ang[2], oy = s.ang[3];
+      const far = max(0, e), gone = max(0, -e), size = s.r * (far ? 1 / (1 + far * 2.5) : exp(gone * 1.8)) * zoom, dim = (far ? mix(.30 + .70 * (1 - min(1, far)) ** 1.25, .035, clamp((far - .80) / .19)) : clamp(1.15 - gone * 1.35)) * glow, form = soft ? 1 : 1 - ease(clamp((far - .24) / .52)), cx = W * .5 + tx * 14, cy = top + H * s.at - far * H * .03 + ty * 10, gain = (hubby ? 2.1 : home ? 1.7 : 1.5) * dim, psz = clamp(size * .0088, 1.3, 7) * D * (count < 7000 ? 1.25 : 1); yw = a0; pt = a1;
+      const nx = world.cut && world.cut.node >= 0 && hubby && world.cut.dir > 0 && world.cut.out ? world.cut.node : -1; let fx = 0, fy = 0; if (nx >= 0) { hx(nx, HA); fx = HA[0] * diving; fy = HA[1] * diving }
+      for (let i = k & 1; i < count - dustN; i += 2) { const j = wr++ * 7, v = (i >> 1) % N; c.at(v); let x = out[0], y = out[1], z = out[2]; const r1 = R[i * 4 + 1], r3 = R[i * 4 + 3];
+        const x1 = x * ca + z * sa, z1 = z * ca - x * sa; x = x1 * sc; z = (y * sb + z1 * cb) * sc; y = (y * cb - z1 * sb) * sc + oy; let g = gain;
+        if (form < 1) { const m = ease(clamp(form * 1.5 - r3 * .5)), n = R[i * 4] * TAU + clock * .10 + e * 1.5, t = .22 + 1.15 * r1, h = R[i * 4 + 2] * 2 - 1; x = mix(cos(n) * t, x, m); y = mix(h * .75 * (1.3 - t * .5) + .1 * sin(n * 2), y, m); z = mix(sin(n) * t, z, m) }
+        if (gone > 0) { const b = gone * gone * (1 + r3 * 2.4); x *= 1 + b; y *= 1 + b }
+        let pw = 1 / max(.22, 1 - z * .34); x = (x - fx) * pw; y = (y - fy) * pw; if (hubby && !gone && zoom == 1) g *= clear(x, y); put2(j, i, cx + x * size, cy - y * size, g, psz * (1 + (pw - 1) * 1.3), top, H, far < .55) }
+      if (hubby) { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / (1 - z2 * .34), Q = (x1 - fx) * w1, V = (y1 - fy) * w1; pts.push([cx + Q * size, cy - V * size]); if (labels[i]) { const [x0, lw, lh] = labels[i], r = size, m = 10 / r; LBOX[i][0] = Q + x0 / r - m; LBOX[i][1] = Q + (x0 + lw) / r + m; LBOX[i][2] = V - lh / 2 / r - m; LBOX[i][3] = V + lh / 2 / r + m } } onDoors(pts, clamp(1 - gone * 9) * (zoom == 1 ? 1 : glow * glow * glow)) } }
+    // loose dust, streaming past as you fall
+    for (let i = 0; i < dustN; i++) { const r0 = R[i * 4], r1 = R[i * 4 + 1], r2 = R[i * 4 + 2], r3 = R[i * 4 + 3]; let d = (r2 - p * .9 - clock * .006) % 1; if (d < 0) d += 1; const w1 = 1 / (.10 + d * 1.5) * mix(1, zoom, .5), an = r0 * TAU, m = .10 + r1 * .9; out[3] = out[4] = out[5] = .9; out[6] = 1; put2(wr++ * 7, i + 7, W * .5 + cos(an) * m * W * .62 * w1 + tx * 30 * w1, top + H * .45 + sin(an) * m * H * .5 * w1 + ty * 24 * w1, min(1, (1 - d) * 2.2) * min(1, d * 9) * (.12 + .5 * r3 ** 3) * glow, clamp(w1 * .9, 1.2, 4) * D, top, H) }
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf); gl.uniform4f(uv, -1, 1, 2 / W, -2 / HC); gl.uniform1f(uz, 1); gl.drawArrays(gl.POINTS, 0, wr); stats.n++;
+    if (stats.n > 40 && gap > .024 && gap < .2) { if (++slow > 16 && count > 4600) { count = Math.round(count * .76); slow = 0 } } else slow = max(0, slow - .25)
   };
-  set(); return { run(slots, scrolledBy = 0) { if (slots != list) { list = slots; for (const s of list) { s.age = -1; s.ang = null; s.spin = s.sv = 0 } for (let i = 0; i < SWARM; i++) Y[i] += scrolledBy; lastTop = scrollY; fresh = true } if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop) } }, stop() { on = false }, get count() { return count } }
+  // writes one dot. Words are never covered: a dot that would land on a line of text is pushed to the edge of the paragraph, like water around a stone
+  const put2 = (j, i, x, y, g, size, top, H, part) => {
+    if (g < .012 || y < top - 20 || y > top + H + 20 || x < -12 || x > W + 12) { buf[j] = -99; buf[j + 6] = 0; buf[j + 3] = buf[j + 4] = buf[j + 5] = 0; shove[i] *= .8; return }
+    let want = 0, hide = 0; for (const G of near0) { if (y < G.t - M9 || y > G.b + M9) continue; for (const l of G.l) if (y > l[1] - M9 && y < l[3] + M9 && x > l[0] - M9 - 2 && x < l[2] + M9 + 2) { const up = y - G.t + M9, dn = G.b + M9 - y, e = R[i * 4 + 2]; if (part && min(up, dn) < 74) want = up < dn ? -up - e * e * 26 : dn + e * e * 26; else hide = 1; break } break }
+    shove[i] += (want - shove[i]) * .24; y += shove[i]; if (hide) g = 0; else if (want || abs(shove[i]) > 1) for (const G of near0) { if (y < G.t - 5 || y > G.b + 5) continue; for (const l of G.l) if (y > l[1] - 5 && y < l[3] + 5 && x > l[0] - 7 && x < l[2] + 7) { g = 0; break } if (!g) break }
+    buf[j] = x; buf[j + 1] = y - base; buf[j + 2] = 0; buf[j + 3] = out[3] * g; buf[j + 4] = out[4] * g; buf[j + 5] = out[5] * g; buf[j + 6] = out[6] * size };
+  set(); return { run(slots) { if (slots != list) { list = slots; for (const s of list) { s.age = -1; s.ang = null; s.spin = s.sv = 0 } shove.fill(0); fresh = true } if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop) } }, stop() { on = false }, get count() { return count } }
 }
 
 export const debug = { M, N, get step() { return step } };
