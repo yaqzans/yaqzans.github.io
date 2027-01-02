@@ -72,7 +72,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
   </div>
   <div id="notes"></div>
   <div id="cards"></div>
-  <p class="foot">Figures are simplified side views that loop through one rep. Red tags are the main muscles, grey tags are helpers.</p>
+  <p class="foot">Figures are simplified side views that loop through one rep. The glowing red part is the main muscle working, and the dotted line is the path of the movement. Red tags are the main muscles, grey tags are helpers.</p>
 </main>
 
 
@@ -282,18 +282,55 @@ function pose(x,e){
   p.toe=at(p.foot,(q.ft||0),13);
   return p;
 }
-const seg=(a,b)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+const f1=v=>v.toFixed(1);
+const seg=(a,b,w,c)=>`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}"${w?` stroke-width="${w}"`:''}${c?` stroke="${c}"`:''}/>`;
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+/* which body parts glow red for each exercise */
+const HL={smithIncline:'chest delt',latPulldown:'back',pecDeck:'chest',cableLateral:'delt',inclineCurl:'ua',overheadExt:'ua',singleOverhead:'ua',
+chestPress:'chest',dbBench:'chest',seatedRow:'back',smithPress:'delt',reverseFly:'delt back',preacher:'ua',smithSquat:'th glute',rdl:'th glute',
+smithRdl:'th glute',legExt:'th',legCurl:'th',calf:'sh',cableCrunch:'abs',captainKnee:'abs',captainLeg:'abs',legPress:'th glute',nordic:'th',
+abMachine:'abs',farmer:'fa back',halo:'delt'};
+const trailCache={};
+function trail(id,x){
+  if(trailCache[id]!==undefined)return trailCache[id];
+  const P=[];for(let i=0;i<=16;i++)P.push(pose(x,x.loop?i/16:i/16));
+  const spread=k=>{const xs=P.map(p=>p[k][0]),ys=P.map(p=>p[k][1]);return Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))};
+  const k=spread('hand')>=spread('foot')?(spread('hand')>=spread('knee')?'hand':'knee'):(spread('foot')>=spread('knee')?'foot':'knee');
+  const d=P.map((p,i)=>(i?'L':'M')+f1(p[k][0])+' '+f1(p[k][1])).join('');
+  return trailCache[id]=`<path d="${d}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round" opacity=".45"/>`;
+}
 function draw(svg,x,e){
-  const p=pose(x,e);
+  const p=pose(x,e), id=svg.dataset.x, hl=(HL[id]||'').split(' ');
+  const glow=`rgba(210,25,31,${(.72+.28*Math.sin(Math.PI*(x.loop?.5:e))).toFixed(2)})`;
+  const on=k=>hl.includes(k);
   let s=`<line x1="0" y1="183" x2="240" y2="183" stroke="var(--line)" stroke-width="2"/>`;
+  s+=`<ellipse cx="${f1(p.hip[0])}" cy="184" rx="34" ry="3.5" fill="var(--line)"/>`;
   if(x.eq)s+=x.eq(p);
-  s+=`<g stroke="var(--ink)" stroke-width="7" stroke-linecap="round" fill="none">`;
-  if(x.extra)s+=x.extra(p);
-  if(x.walk)s+=seg(p.hip,p.knee2)+seg(p.knee2,p.foot2);
-  s+=seg(p.hip,p.knee)+seg(p.knee,p.foot)+seg(p.foot,p.toe)+seg(p.hip,p.sh)+seg(p.sh,p.el)+seg(p.el,p.hand)+`</g>`;
-  s+=`<circle cx="${p.head[0].toFixed(1)}" cy="${p.head[1].toFixed(1)}" r="11" fill="var(--ink)"/>`;
+  s+=trail(id,x);
+  s+=`<g stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none">`;
+  if(x.extra)s+=`<g opacity=".55">${x.extra(p)}</g>`;
+  if(x.walk)s+=`<g opacity=".55">${seg(p.hip,p.knee2,13)+seg(p.knee2,p.foot2,10)}</g>`;
+  const mid=lerp(p.hip,p.sh,.5), neck=lerp(p.sh,p.head,.45);
+  s+=seg(p.hip,p.sh,18)+seg(p.sh,neck,8);
+  if(on('abs'))s+=seg(lerp(p.hip,p.sh,.12),lerp(p.hip,p.sh,.55),12,glow);
+  if(on('chest')||on('back'))s+=seg(lerp(p.hip,p.sh,.5),lerp(p.hip,p.sh,.92),13,glow);
+  s+=seg(p.hip,p.knee,14)+seg(p.knee,p.foot,10)+seg(p.foot,p.toe,7);
+  if(on('th'))s+=seg(lerp(p.hip,p.knee,.15),lerp(p.hip,p.knee,.85),9,glow);
+  if(on('sh'))s+=seg(lerp(p.knee,p.foot,.12),lerp(p.knee,p.foot,.6),7,glow);
+  if(on('glute'))s+=`<circle cx="${f1(p.hip[0])}" cy="${f1(p.hip[1])}" r="7" fill="${glow}" stroke="none"/>`;
+  s+=seg(p.sh,p.el,11)+seg(p.el,p.hand,8);
+  if(on('ua'))s+=seg(lerp(p.sh,p.el,.2),lerp(p.sh,p.el,.85),7,glow);
+  if(on('fa'))s+=seg(lerp(p.el,p.hand,.15),lerp(p.el,p.hand,.75),5,glow);
+  if(on('delt'))s+=`<circle cx="${f1(p.sh[0])}" cy="${f1(p.sh[1])}" r="7" fill="${glow}" stroke="none"/>`;
+  s+=`</g><circle cx="${f1(p.head[0])}" cy="${f1(p.head[1])}" r="12" fill="var(--ink)"/>`;
   if(x.item)s+=x.item(p.hand.map(v=>+v.toFixed(1)));
   svg.innerHTML=s;
+}
+/* rep timing: pause at each end, smooth in between */
+const sm=t=>t*t*t*(t*(t*6-15)+10);
+function rep(ph){
+  if(ph<.08)return 0; if(ph<.44)return sm((ph-.08)/.36);
+  if(ph<.56)return 1; if(ph<.92)return 1-sm((ph-.56)/.36); return 0;
 }
 
 /* ---------- render ---------- */
@@ -330,8 +367,8 @@ function show(k){
 let figs=[];
 function watch(){figs=[...document.querySelectorAll('.fig')];figs.forEach(s=>draw(s,X[s.dataset.x],0))}
 function tick(ms){
-  const ph=(ms/2600)%1;
-  for(const s of figs){const x=X[s.dataset.x];draw(s,x,x.loop?ph:(1-Math.cos(ph*2*Math.PI))/2)}
+  const ph=(ms/3200)%1;
+  for(const s of figs){const x=X[s.dataset.x];draw(s,x,x.loop?ph:rep(ph))}
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
