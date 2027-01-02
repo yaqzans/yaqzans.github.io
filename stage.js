@@ -406,16 +406,16 @@ export async function boot(cv, onNote, onDoors) {
     requestAnimationFrame(frame); if (!wide.on || document.hidden || ms - last < 11) return;          // 120 Hz screens gain nothing but heat
     const gap = (ms - last) / 1000 || .016, dt = min(.05, gap); last = ms; clock += dt; if (M.in && clock - M.t > 7 && !M.down) M.in = false;
     for (let k = 0; k < 3; k++) place[k] += (want[k] - place[k]) * (calm || (false) ? 1 : min(1, dt * 3.2)); if (FF && name != 'dust' && ffn++ < 6) { place = want.slice(); for (let q = 0; q < 16; q++) { clock += .05; cur.tick(.05) } } cur.tick(dt); const v = cur.view(); if (FF) V.splice(0, 4, ...v); for (let k = 0; k < 4; k++) V[k] = fresh && k == 0 ? v[0] : V[k] + (v[k] - V[k]) * min(1, dt * 6); fresh = 0; if (cur == man) V[0] = v[0];
-    const ca = cos(V[0]), sa = sin(V[0]), cb = cos(V[1]), sb = sin(V[1]), sc = V[2], oy = V[3], T = calm || FF ? 9 : ms / 1000 - t0;
+    const ca = cos(V[0]), sa = sin(V[0]), cb = cos(V[1]), sb = sin(V[1]), sc = V[2], oy = V[3], T = calm || FF ? 9 : ms / 1000 - t0, landed = ease(clamp((T - 1.4) / .5));
     for (let i = 0, o = 0; i < N; i += step, o = i * 7) {
       cur.at(i); let x = out[0], y = out[1], z = out[2]; const x1 = x * ca + z * sa, z1 = z * ca - x * sa, y1 = y * cb - z1 * sb, z2 = y * sb + z1 * cb; x = x1 * sc; y = y1 * sc + oy; z = z2 * sc;
       const e = clamp((T - R[i * 4 + 3] * .75) / LAST);
       if (e < 1) { const k = ease(e), arc = sin(k * Math.PI), an = R[i * 4] * TAU + clock * .4; pos[o] = mix(from[o], x, k) + cos(an) * arc * .17; pos[o + 1] = mix(from[o + 1], y, k) + sin(an) * arc * .17; pos[o + 2] = mix(from[o + 2], z, k) + arc * (R[i * 4 + 1] - .5) * .8; for (let q = 3; q < 7; q++) pos[o + q] = mix(from[o + q], out[q], k) }
       else { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = out[3]; pos[o + 4] = out[4]; pos[o + 5] = out[5]; pos[o + 6] = out[6] }
-      if (name == 'hub') { const w = 1 / (1 - pos[o + 2] * .30), k = clear(pos[o] * w, pos[o + 1] * w); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
+      if (name == 'hub' && landed > 0) { const w = 1 / (1 - pos[o + 2] * .30), k = mix(1, clear(pos[o] * w, pos[o + 1] * w), landed); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
     }
     const s = place[2]; gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos); gl.uniform4f(uv, place[0] * 2 - 1, 1 - place[1] * 2, s * 2 * H / W, s * 2); gl.uniform1f(uz, max(1.5, s * H * .0059 * sqrt(sqrt(FULL / N))) * dpr); gl.drawArrays(gl.POINTS, 0, N); stats.n++;
-    if (name == 'hub') { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w = 1 / (1 - z2 * .30); pts.push([place[0] * W + x1 * w * s * H, place[1] * H - y1 * w * s * H]); if (labels[i]) { const u = s * H, [x0, lw, lh] = labels[i], m = 10 / u, X = x1 * w, Y = y1 * w; LBOX[i][0] = X + x0 / u - m; LBOX[i][1] = X + (x0 + lw) / u + m; LBOX[i][2] = Y - lh / 2 / u - m; LBOX[i][3] = Y + lh / 2 / u + m } } onDoors(pts, hub.near) }
+    if (name == 'hub') { const pts = []; for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w = 1 / (1 - z2 * .30); pts.push([place[0] * W + x1 * w * s * H, place[1] * H - y1 * w * s * H]); if (labels[i]) { const u = s * H, [x0, lw, lh] = labels[i], m = 10 / u, X = x1 * w, Y = y1 * w; LBOX[i][0] = X + x0 / u - m; LBOX[i][1] = X + (x0 + lw) / u + m; LBOX[i][2] = Y - lh / 2 / u - m; LBOX[i][3] = Y + lh / 2 / u + m } } onDoors(pts, hub.near, landed) }
     if (note != said) { said = note; onNote(note) } if (gap < .025) slow = max(0, slow - .25); else if (gap > .034 && gap < .16 && clock > 3) { slow++; if (slow >= 41 && step == 1) { size(); step = 2; for (let i = 1; i < N; i += 2) pos[i * 7 + 6] = 0, pos.fill(9, i * 7, i * 7 + 2) } }
   }; requestAnimationFrame(frame); return true;
 }
@@ -428,7 +428,7 @@ export function swarm(cv) {
     for (const [n, k, a] of [['a', 3, 0], ['c', 3, 12], ['s', 1, 24]]) { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 28, a) } uv = gl.getUniformLocation(p, 'v'); uz = gl.getUniformLocation(p, 'z'); ok = true; W = 0 };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false }); cv.addEventListener('webglcontextrestored', set); set();
   let nm = '', born = true, s = dust, t = 9, mode = 'up', ang = null, skip = 1, slow = 0; const pts = [], BX = new Float32Array(40);
-  return { pts, get skip() { return skip }, get name() { return nm }, get busy() { return t < 2 },
+  return { pts, get skip() { return skip }, get name() { return nm }, /* 0 to 1: how far the dots of the front drawing have landed, so their names never come first */ get landed() { return ease(clamp((t - (mode == 'in' ? 1.1 : .85)) / .45)) },
     to(k, how) { if (k == nm) return; if (k == 'man' && !body) warm(); const first = !nm; nm = k; s = scenes[k] || dust; s.start && s.start(); F.set(B); born = first; t = calm ? 9 : 0; mode = first ? 'in' : how; ang = null },
     draw(L, dt, gap) { if (!ok) return; if (cv.clientWidth != W || cv.clientHeight != H) { W = cv.clientWidth; H = cv.clientHeight; D = min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; gl.viewport(0, 0, cv.width, cv.height) }
       const c = s == man && !body ? dust : s, hubby = nm == 'hub', z0 = L.zoom || 1, yb = L.from, up = mode == 'up' ? 1 : -1; clock += dt; t += dt; q = 1; o = 0; roll = 0; place = [.5, .5, L.r / H]; sign.on = !!L.sign; sign.age = t; sign.near = L.near || 0; c.tick(dt); const w = c.view(); if (!ang || c == man) ang = w.slice(); else for (let n = 0; n < 4; n++) ang[n] += (w[n] - ang[n]) * min(1, dt * 6);
@@ -443,7 +443,7 @@ export function swarm(cv) {
             if (e2 <= 0) { const k = e1 * e1; X = F[j] + sin(r0 * 40) * 10 * k; Y = F[j + 1] - up * k * (36 + 50 * r1); a0 = F[j + 3]; a1 = F[j + 4]; a2 = F[j + 5]; S = F[j + 6]; g = 1 - e1 }
             else { const k = 1 - (1 - e2) ** 3.2, sway = (1 - k) * 16 * sin(r0 * 50 + k * 4), y0 = up > 0 ? yb + r1 * 14 : Y - 60 - 60 * r1; X = mix(L.cx + (X - L.cx) * .82, X, k) + sway; Y = mix(y0, Y, k); g *= min(1, e2 * 3.2) * (up > 0 ? clamp((yb + 8 - Y) / 44) : 1) } } }
         // nothing is ever drawn behind a word
-        for (let b = 0; b < nb; b += 4) { if (X < BX[b] - 16 || X > BX[b + 2] + 16 || Y < BX[b + 1] - 16 || Y > BX[b + 3] + 16) continue; const m = max(BX[b] - X, X - BX[b + 2], 0) + max(BX[b + 1] - Y, Y - BX[b + 3], 0); g *= clamp((m - 4) / 12) }
+        for (let b = 0; b < nb; b += 4) { if (X < BX[b] - 16 || X > BX[b + 2] + 16 || Y < BX[b + 1] - 16 || Y > BX[b + 3] + 16) continue; const m = max(BX[b] - X, X - BX[b + 2], 0) + max(BX[b + 1] - Y, Y - BX[b + 3], 0); g *= b < 20 && hubby ? mix(1, clamp((m - 4) / 12), L.names ?? 1) : clamp((m - 4) / 12) }
         if (L.floor) g *= clamp((L.floor - Y) / 30); g *= L.glow ?? 1;
         B[j] = X; B[j + 1] = Y; B[j + 2] = 0; B[j + 3] = a0 * g; B[j + 4] = a1 * g; B[j + 5] = a2 * g; B[j + 6] = S }
       if (hubby) for (let i = 0; i < 5; i++) { hx(i, HA); const x1 = HA[0] * ca + HA[2] * sa, z1 = HA[2] * ca - HA[0] * sa, y1 = HA[1] * cb - z1 * sb, z2 = HA[1] * sb + z1 * cb, w1 = 1 / max(.25, 1 - z2 * .32); pts[i] = [L.cx + (x1 - fx) * w1 * R0 * z0, L.cy - (y1 - fy) * w1 * R0 * z0] }
