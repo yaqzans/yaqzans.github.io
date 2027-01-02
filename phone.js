@@ -44,6 +44,6 @@ function frame(ms){requestAnimationFrame(frame);if(document.hidden||ms-last<11)r
 H=box.clientHeight;W=box.clientWidth;show(parse());if(!at)say(sec=0,0);
 // the name rises together with the drawing, but never waits long for it
 const rise=()=>{box.classList.remove('wait');window.grown?.()};box.classList.add('wait');setTimeout(()=>box.classList.remove('wait'),2500);requestAnimationFrame(frame);
-import('./stage.js?v=41').then(async s=>{sw=s.swarm(cv);mod=s;s.wide.phone=true;
+import('./stage.js?v=43').then(async s=>{sw=s.swarm(cv);mod=s;s.wide.phone=true;
  // the front drawing starts at once; only pictures with letters or team shapes in them wait for the fonts and data
  if(sw){const to=sw.to;let later=null,ok=false;sw.to=(k,how)=>{later=null;if(ok||/^(hub|blocks|magnify|shopf)$/.test(k))to(k,how);else later=k};if(!at)sw.to(home?DATA[home].k:'hub','in');s.load().then(()=>{ok=true;if(later)to(later,'in')}).catch(e=>console.error(e));requestAnimationFrame(()=>requestAnimationFrame(rise))}else rise();setTimeout(()=>s.warm(),1500)}).catch(e=>{rise();console.error(e)});
