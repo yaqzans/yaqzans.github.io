@@ -386,7 +386,7 @@ export async function show(k, where) {
   from.set(pos); cur = s; s.start && s.start(); t0 = performance.now() / 1000; fresh = 1;
 }
 export const load = async () => { if (document.fonts) await Promise.race([Promise.all(['300', '400', '600'].map(w => document.fonts.load(w + ' 40px DINish'))), new Promise(r => setTimeout(r, 1500))]).catch(() => 0); data ||= await fetch('data.json').then(r => r.json()) };
-export const wide = { on: true };
+export const wide = { on: true, front: false, quick: false };  // front: the front page is showing one of its sections, quick: it got there by scrolling
 export async function boot(cv, onNote, onDoors) {
   if (document.fonts) await Promise.race([Promise.all(['300', '400', '600'].map(w => document.fonts.load(w + ' 40px DINish'))), new Promise(r => setTimeout(r, 1500))]).catch(() => 0);
   data ||= await fetch('data.json').then(r => r.json());
@@ -405,11 +405,11 @@ export async function boot(cv, onNote, onDoors) {
   const frame = ms => {
     requestAnimationFrame(frame); if (!wide.on || document.hidden || ms - last < 11) return;          // 120 Hz screens gain nothing but heat
     const gap = (ms - last) / 1000 || .016, dt = min(.05, gap); last = ms; clock += dt; if (M.in && clock - M.t > 7 && !M.down) M.in = false;
-    for (let k = 0; k < 3; k++) place[k] += (want[k] - place[k]) * (calm || (false) ? 1 : min(1, dt * 3.2)); if (FF && name != 'dust' && ffn++ < 6) { place = want.slice(); for (let q = 0; q < 16; q++) { clock += .05; cur.tick(.05) } } cur.tick(dt); const v = cur.view(); if (FF) V.splice(0, 4, ...v); for (let k = 0; k < 4; k++) V[k] = fresh && k == 0 ? v[0] : V[k] + (v[k] - V[k]) * min(1, dt * 6); fresh = 0; if (cur == man) V[0] = v[0];
-    const ca = cos(V[0]), sa = sin(V[0]), cb = cos(V[1]), sb = sin(V[1]), sc = V[2], oy = V[3], T = calm || FF ? 9 : ms / 1000 - t0, landed = ease(clamp((T - 1.4) / .5));
+    for (let k = 0; k < 3; k++) place[k] += (want[k] - place[k]) * (calm || (false) ? 1 : min(1, dt * 3.2)); if (FF && name != 'dust' && ffn++ < 6) { place = want.slice(); for (let q = 0; q < 16; q++) { clock += .05; cur.tick(.05) } } sign.on = wide.front; sign.age = ms / 1000 - t0; cur.tick(dt); const v = cur.view(); if (FF) V.splice(0, 4, ...v); for (let k = 0; k < 4; k++) V[k] = fresh && k == 0 ? v[0] : V[k] + (v[k] - V[k]) * min(1, dt * 6); fresh = 0; if (cur == man) V[0] = v[0];
+    const ca = cos(V[0]), sa = sin(V[0]), cb = cos(V[1]), sb = sin(V[1]), sc = V[2], oy = V[3], T = calm || FF ? 9 : ms / 1000 - t0, lag = wide.quick ? .30 : .75, span = wide.quick ? 1.0 : LAST, landed = ease(clamp((T - (wide.quick ? .85 : 1.4)) / .5));
     for (let i = 0, o = 0; i < N; i += step, o = i * 7) {
       cur.at(i); let x = out[0], y = out[1], z = out[2]; const x1 = x * ca + z * sa, z1 = z * ca - x * sa, y1 = y * cb - z1 * sb, z2 = y * sb + z1 * cb; x = x1 * sc; y = y1 * sc + oy; z = z2 * sc;
-      const e = clamp((T - R[i * 4 + 3] * .75) / LAST);
+      const e = clamp((T - R[i * 4 + 3] * lag) / span);
       if (e < 1) { const k = ease(e), arc = sin(k * Math.PI), an = R[i * 4] * TAU + clock * .4; pos[o] = mix(from[o], x, k) + cos(an) * arc * .17; pos[o + 1] = mix(from[o + 1], y, k) + sin(an) * arc * .17; pos[o + 2] = mix(from[o + 2], z, k) + arc * (R[i * 4 + 1] - .5) * .8; for (let q = 3; q < 7; q++) pos[o + q] = mix(from[o + q], out[q], k) }
       else { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = out[3]; pos[o + 4] = out[4]; pos[o + 5] = out[5]; pos[o + 6] = out[6] }
       if (name == 'hub' && landed > 0) { const w = 1 / (1 - pos[o + 2] * .30), k = mix(1, clear(pos[o] * w, pos[o + 1] * w), landed); if (k < 1) { pos[o + 3] *= k; pos[o + 4] *= k; pos[o + 5] *= k } }
