@@ -580,7 +580,7 @@ const thump_ = (s = 1, v = 1) => [{ g: [235 * s, 92 * s, .009, .026, .63 * v] },
 /* Research: a hand over a blanket (hush_, follows the speed of the glass) and a deep, soft thud every third line. The CV: the blip of an old game menu, the same for every part (sel: the one for choosing) */
 /* small speakers cannot play the deep tone itself; the soft ones above it (two, three, four, five times as high) let the ear fill it in */
 const deep_ = (v = 1) => [[1, .100, .37], [2, .085, .225], [3, .070, .152], [4, .055, .096], [5, .042, .048]].map(([k, tau, a]) => ({ g: [108 * k, 68 * k, .045, tau, a * v, .014] }));
-const sq_ = (f, v, tau) => ({ m: [[f, tau, v], [f * 3, tau * .7, v / 3], [f * 5, tau * .5, v / 5]] }), menu_ = (sel, v = .62) => sel ? [sq_(523, v, .020), { at: .060, ...sq_(1046, v, .036) }] : [sq_(784, v, .014)];
+const sq_ = (f, v, tau) => ({ m: [[f, tau, v], [f * 3, tau * .7, v / 3], [f * 5, tau * .5, v / 5]] }), menu_ = (sel, v = .47) => sel ? [sq_(523, v, .020), { at: .060, ...sq_(1046, v, .036) }] : [sq_(784, v, .014)];
 const KAL = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25];
 /* the front pages: what moving over something sounds like (h is which thing it was), and what arriving sounds like */
 const FEEL = { magnify: () => deep_(), hub: h => h > 15 ? thump_(.94 + .03 * (h % 5), .78) : thump_(.76, 1), blocks: () => box_(.9), shopf: h => h == 99 ? [{ n: [1700, 1, .005, .8] }, { m: [[300, .016, .12]] }, ...at_(.05, bell_(1244.5)), ...at_(.17, bell_(1568, .8))] : h == 98 ? shut_ : h > 39 ? [{ n: [700, .8, .035, .7] }] : [{ m: [[420 + 40 * (h % 6), .022, .26], [840 + 80 * (h % 6), .010, .06]] }, { n: [1800, 1, .004, .35] }], years: () => menu_(), badge: h => clip_(.92 + .05 * (h % 4)) };
