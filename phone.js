@@ -22,8 +22,8 @@ const tap=e=>{const b=e.target.closest('button,a');if(b==me)return go(0);if(b)re
 // home: one swipe is one section, however hard it is. The change starts while the finger is still moving.
 const step=d=>{const n=cl(home+d,0,NS-1);if(at||dive||n==home)return false;home=n;return true};
 let g=null,slid=0,wl={t:0,sum:0,did:-1e9};
-m.addEventListener('pointerdown',e=>{slid=0;if(!at&&e.isPrimary&&!e.button)g={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,done:false}});
-addEventListener('pointermove',e=>{if(!g||e.pointerId!=g.id)return;const d=g.y-e.clientY;if(Math.abs(d)>12||Math.abs(e.clientX-g.x)>12)slid=1;if(g.done||g.play)return;if(sec>0&&(Math.abs(e.clientX-g.x)>14&&Math.abs(e.clientX-g.x)>Math.abs(d)*1.3||e.timeStamp-g.t>320&&!g.moved&&Math.abs(d)<24)){g.play=true;pull=0;return}if(Math.abs(d)>12)g.moved=true;pull=cl(d/(H*.3),-1,1);if(Math.abs(d)>H*.085){g.done=true;if(step(Math.sign(d)))pull=0}},{passive:true});
+m.addEventListener('pointerdown',e=>{slid=0;if(!at&&e.isPrimary&&!e.button)g={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,done:false,pic:sec>0&&hypot(e.clientX-box.getBoundingClientRect().x-L.cx,e.clientY-box.getBoundingClientRect().y-L.cy)<L.r}});
+addEventListener('pointermove',e=>{if(!g||e.pointerId!=g.id)return;const d=g.y-e.clientY;if(Math.abs(d)>12||Math.abs(e.clientX-g.x)>12)slid=1;if(g.done||g.play)return;const ax=Math.abs(e.clientX-g.x),ay=Math.abs(d),ms=Math.max(1,e.timeStamp-g.t),on=g.pic;/* hold first and the finger plays with the picture, slide at once and it is a swipe. On the picture a hold counts a little sooner, and may tremble a little */if(sec>0&&(ax>14&&ax>ay*1.3||ms>(on?220:320)&&!g.moved&&ay<24)){g.play=true;pull=0;return}if(ay>(on?16:12))g.moved=true;pull=cl(d/(H*.3),-1,1);if(Math.abs(d)>H*.085){g.done=true;if(step(Math.sign(d)))pull=0}},{passive:true});
 const letgo=e=>{if(!g||e.pointerId!=g.id)return;const d=g.y-e.clientY;if(!g.done&&!g.play&&e.type=='pointerup'&&Math.abs(d)>22&&Math.abs(d)/max(1,e.timeStamp-g.t)>.25)step(Math.sign(d));const hit=!slid&&!at&&!dive&&e.type=='pointerup'&&e.timeStamp-g.t<600;g=null;pull=0;if(hit){tapped=e.timeStamp;tap(e)}};addEventListener('pointerup',letgo);addEventListener('pointercancel',letgo);
 m.addEventListener('wheel',e=>{if(at||e.ctrlKey)return;e.preventDefault();const t=e.timeStamp,d=e.deltaY*(e.deltaMode?30:1);if(t-wl.t>160)wl={t,sum:0,did:-1e9};wl.t=t;wl.sum+=d;if(wl.did>0?t-wl.did>700&&Math.abs(d)>=80:Math.abs(wl.sum)>24){wl.did=t;step(Math.sign(d))}},{passive:false});
 addEventListener('keydown',e=>{const d={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];if(d&&!at){e.preventDefault();step(d)}});
@@ -44,6 +44,6 @@ function frame(ms){requestAnimationFrame(frame);if(document.hidden||ms-last<11)r
 H=box.clientHeight;W=box.clientWidth;show(parse());if(!at)say(sec=0,0);
 // the name rises together with the drawing, but never waits long for it
 const rise=()=>{box.classList.remove('wait');window.grown?.()};box.classList.add('wait');setTimeout(()=>box.classList.remove('wait'),2500);requestAnimationFrame(frame);
-import('./stage.js?v=34').then(async s=>{sw=s.swarm(cv);mod=s;s.wide.phone=true;
+import('./stage.js?v=41').then(async s=>{sw=s.swarm(cv);mod=s;s.wide.phone=true;
  // the front drawing starts at once; only pictures with letters or team shapes in them wait for the fonts and data
  if(sw){const to=sw.to;let later=null,ok=false;sw.to=(k,how)=>{later=null;if(ok||/^(hub|blocks|magnify|shopf)$/.test(k))to(k,how);else later=k};if(!at)sw.to(home?DATA[home].k:'hub','in');s.load().then(()=>{ok=true;if(later)to(later,'in')}).catch(e=>console.error(e));requestAnimationFrame(()=>requestAnimationFrame(rise))}else rise();setTimeout(()=>s.warm(),1500)}).catch(e=>{rise();console.error(e)});
