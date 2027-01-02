@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Gym routine</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A phone-friendly 4-day upper/lower gym routine with an animated stick-figure demo for every exercise, step-by-step form cues, video links and the muscles each exercise works. Pick the day and follow each card top to bottom. Looks like a bold red exercise card deck, similar to an exercise guide or workout library.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f0ed,#121110);--ink:light-dark(#161413,#f2eeea);--card:light-dark(#fff,#1c1a19);--panel:light-dark(#f7f4f1,#161514);--line:light-dark(#e3ded9,#2f2c2a);--mut:light-dark(#6a625c,#a59d96);--eq:light-dark(#bdb5ae,#4d4845);--red:#d2191f;--lime:light-dark(#7fa300,#b5e000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:24px}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:22px 16px 18px}
+header .in{max-width:760px;margin:0 auto}
+header h1{font-size:40px}
+header p{margin:6px 0 0;font-size:15px;opacity:.92}
+nav{position:sticky;top:0;z-index:5;background:var(--ink);padding:8px 10px}
+nav .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+nav button{background:transparent;border:0;border-radius:10px;padding:8px 4px;color:var(--bg);min-height:52px;line-height:1.15}
+nav button b{display:block;font-family:Oswald,sans-serif;font-weight:500;font-size:18px}
+nav button span{font-size:12px;opacity:.75}
+nav button[aria-selected=true]{background:var(--red);color:#fff}
+</style>
+<header><div class="in">
+  <h1>Red Gym routine</h1>
+  <p>Upper/lower, 4 days a week. Each card shows the move, the muscles it works and how to do it right.</p>
+</div></header>
+<nav><div class="in" id="tabs" role="tablist"></div></nav>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px;margin-bottom:12px}
+.top h2{font-size:30px}
+.top p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.note{background:var(--card);border-left:4px solid var(--red);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
+.card .hd{display:flex;gap:12px;align-items:baseline;padding:14px 16px 8px}
+.card .no{font-family:Oswald,sans-serif;color:var(--red);font-size:22px}
+.card h3{font-size:24px}
+.card .where{color:var(--mut);font-size:14px;margin-top:3px;font-family:Inter,sans-serif}
+.fig{display:block;width:100%;height:auto;max-height:240px;background:var(--panel);border-block:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
+.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+.chip.hard{background:var(--red);border-color:var(--red);color:#fff}
+.body{padding:6px 16px 14px}
+.body ol{margin:8px 0;padding-left:20px}
+.body li{margin:4px 0}
+.avoid{font-size:15px;margin:8px 0 0}
+.avoid b{color:var(--red)}
+.mus{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
+.mus span{font-size:13px;padding:4px 10px;border-radius:99px;background:light-dark(#fde8e8,#3a1616);color:light-dark(#8f0f13,#ffb3b3);font-weight:600}
+.mus span.sec{background:var(--panel);color:var(--mut);border:1px solid var(--line)}
+.vid{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--red);text-decoration:none}
+.vid:hover{text-decoration:underline}
+.foot{color:var(--mut);font-size:13px;margin:20px 0 8px}
+</style>
+<main>
+  <div class="top">
+    <div><h2 id="dayTitle"></h2><p id="dayFocus"></p></div>
+  </div>
+  <div id="notes"></div>
+  <div id="cards"></div>
+  <p class="foot">Figures are simplified side views that loop through one rep. Red tags are the main muscles, grey tags are helpers.</p>
+</main>
+
+
+<script>
+{
+/* ---------- exercise library ---------- */
+const bar = h => `<circle cx="${h[0]}" cy="${h[1]}" r="13" fill="var(--red)" opacity=".9"/><circle cx="${h[0]}" cy="${h[1]}" r="3.5" fill="var(--ink)"/>`;
+const bigBar = h => `<circle cx="${h[0]}" cy="${h[1]}" r="18" fill="var(--red)" opacity=".9"/><circle cx="${h[0]}" cy="${h[1]}" r="4" fill="var(--ink)"/>`;
+const db = h => `<rect x="${h[0]-11}" y="${h[1]-5}" width="22" height="10" rx="4" fill="var(--red)"/>`;
+const cable = (a,h) => `<line x1="${a[0]}" y1="${a[1]}" x2="${h[0]}" y2="${h[1]}" stroke="var(--eq)" stroke-width="2"/><circle cx="${a[0]}" cy="${a[1]}" r="6" fill="none" stroke="var(--eq)" stroke-width="3"/>`;
+const ln = (x1,y1,x2,y2,w=6) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--eq)" stroke-width="${w}" stroke-linecap="round"/>`;
+const rc = (x,y,w,h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="var(--eq)"/>`;
+const rails = (a,b) => ln(a,8,a,182,3)+ln(b,8,b,182,3);
+const padOff = (p,dx,dy) => ln(p.hip[0]+dx,p.hip[1]+dy,p.sh[0]+dx,p.sh[1]+dy,8);
+
+const X = {
+  smithIncline:{n:'Smith machine incline press',where:'Smith machine + adjustable bench at 30–45°',
+    a:{hip:[120,128],t:-145,hand:[80,86]},b:{hand:[80,44]},as:1,foot:[160,182],ls:-1,
+    eq:p=>rails(58,102)+padOff(p,-5,8)+ln(120,146,120,182,5),item:bar,
+    steps:['Set the bench at 30–45° so the bar lands on your upper chest.','Unhook, lower slowly until the bar touches just below your collarbone.','Press straight up without locking your elbows hard.'],
+    avoid:'Bouncing the bar off your chest or flaring elbows straight out to the sides.',q:'smith machine incline bench press form'},
+  latPulldown:{n:'Lat pulldown',where:'Cable pulldown station by the Smith machine',
+    a:{hip:[112,130],t:-100,hand:[108,22]},b:{hand:[116,78]},as:1,foot:[150,182],ls:-1,
+    eq:p=>ln(112,8,206,8,4)+ln(206,8,206,182,4)+rc(94,132,36,8)+`<circle cx="138" cy="116" r="8" fill="var(--eq)"/>`+cable([112,8],p.hand),
+    item:h=>ln(h[0]-18,h[1],h[0]+18,h[1],5).replace('var(--eq)','var(--red)'),
+    steps:['Lock your thighs under the pads and grab the bar a bit wider than your shoulders.','Chest up, pull the bar to your upper chest by driving your elbows down.','Let it go all the way up each rep so your lats get a full stretch.'],
+    avoid:'Leaning way back and yanking with your body.',q:'lat pulldown proper form'},
+  pecDeck:{n:'Pec deck',where:'Pec deck / rear delt fly machine',
+    a:{hip:[120,132],t:-90,hand:[67,88]},b:{hand:[173,88]},as:-1,foot:[152,182],ls:-1,
+    eq:p=>ln(106,20,106,182,4)+rc(102,58,8,80)+rc(100,134,42,8)+ln(p.hand[0],p.hand[1]-12,p.hand[0],p.hand[1]+12,5),
+    steps:['Seat height so the handles line up with your chest.','Start with arms wide and a good stretch across your chest.','Squeeze the handles together in front of you, hold 1 second, open slowly.'],
+    avoid:'Letting the weight slam back or shrugging your shoulders up.',q:'pec deck machine fly form'},
+  cableLateral:{n:'Cable lateral raise',where:'Cable crossover, pulley at the bottom',front:1,
+    a:{hip:[120,106],t:-90,hand:[130,112]},b:{hand:[172,58]},as:-1,foot:[112,182],ls:1,
+    extra:()=>`<line x1="120" y1="106" x2="130" y2="182"/><line x1="120" y1="54" x2="108" y2="108"/>`,
+    eq:p=>ln(26,20,26,182,4)+cable([34,176],p.hand),item:h=>`<circle cx="${h[0]}" cy="${h[1]}" r="5" fill="var(--red)"/>`,
+    steps:['Stand side-on to the cable, grab the low handle with the far hand so the cable crosses in front of you.','Raise your arm out to the side until it is level with your shoulder, leading with the elbow.','Lower slowly all the way down, then switch arms.'],
+    avoid:'Swinging your body or shrugging to lift more weight.',q:'cable lateral raise form'},
+  inclineCurl:{n:'Incline dumbbell curl',where:'Adjustable bench at 45° + dumbbells',
+    a:{hip:[128,134],t:-135,hand:[92,150]},b:{hand:[104,100]},as:1,foot:[170,182],ls:-1,
+    eq:p=>padOff(p,-6,7)+ln(128,150,128,182,5),item:db,
+    steps:['Sit back on a 45° bench and let your arms hang straight down behind your body.','Curl the dumbbells up without moving your upper arms forward.','Lower all the way until your arms are straight again.'],
+    avoid:'Swinging your elbows forward to finish the rep.',q:'incline dumbbell curl form'},
+  overheadExt:{n:'Cable overhead triceps extension',where:'Cable crossover with the rope',
+    a:{hip:[110,106],t:-78,ua:-65,fa:150},b:{fa:295},foot:[140,182],ls:-1,
+    extra:()=>`<line x1="110" y1="106" x2="84" y2="180"/>`,
+    eq:p=>ln(20,20,20,182,4)+cable([28,118],p.hand),item:h=>`<circle cx="${h[0]}" cy="${h[1]}" r="5" fill="var(--red)"/>`,
+    steps:['Set the pulley around chest height, face away and hold the rope behind your head.','Step forward into a split stance with elbows pointing up by your ears.','Straighten your arms forward and up, then let the rope come back for a deep stretch.'],
+    avoid:'Letting your elbows flare wide or drop down during the rep.',q:'cable overhead triceps extension rope form'},
+  singleOverhead:{n:'Single-arm overhead cable extension',where:'Cable crossover with a D-handle',
+    a:{hip:[110,106],t:-78,ua:-65,fa:150},b:{fa:295},foot:[140,182],ls:-1,
+    extra:()=>`<line x1="110" y1="106" x2="84" y2="180"/>`,
+    eq:p=>ln(20,20,20,182,4)+cable([28,118],p.hand),item:h=>`<circle cx="${h[0]}" cy="${h[1]}" r="5" fill="var(--red)"/>`,
+    steps:['Pulley at chest height, face away and hold one D-handle behind your head.','Keep that elbow pointing up by your ear.','Straighten the arm fully, lower slowly into the stretch, then switch sides.'],
+    avoid:'Turning it into a press by moving the upper arm.',q:'single arm overhead cable triceps extension'},
+  chestPress:{n:'Plate-loaded chest press',where:'The red-armed machine by the window',
+    a:{hip:[96,134],t:-90,hand:[110,86]},b:{hand:[150,88]},as:1,foot:[140,182],ls:-1,
+    eq:p=>rc(80,60,8,78)+rc(80,134,42,8)+`<line x1="158" y1="16" x2="${p.hand[0]}" y2="${p.hand[1]}" stroke="var(--red)" stroke-width="7" stroke-linecap="round" opacity=".75"/><circle cx="158" cy="16" r="6" fill="var(--eq)"/>`,
+    steps:['Set the seat so the handles line up with your mid chest.','Keep your back and shoulder blades against the pad.','Press forward until arms are nearly straight, then come back slowly to a full stretch.'],
+    avoid:'Letting your shoulders roll forward off the pad.',q:'plate loaded chest press machine form'},
+  dbBench:{n:'Dumbbell bench press',where:'Flat bench + dumbbells',
+    a:{hip:[150,138],t:180,hand:[101,124]},b:{hand:[100,84]},as:1,foot:[190,182],ls:-1,
+    eq:()=>rc(68,146,112,8)+ln(80,154,80,182,5)+ln(168,154,168,182,5),item:db,
+    steps:['Sit with the dumbbells on your knees, lie back and kick them up over your chest.','Lower them to the sides of your chest until you feel a stretch, elbows about 45° from your body.','Press up until they nearly touch above your chest. Drop them to your sides, not forward, when done.'],
+    avoid:'Letting the dumbbells drift toward your face or bouncing at the bottom.',q:'dumbbell bench press form beginner'},
+  seatedRow:{n:'Seated cable row',where:'Low pulley on the lat pulldown station',
+    a:{hip:[86,150],t:-72,hand:[152,120]},b:{t:-98,hand:[110,124]},as:1,foot:[160,160],ls:-1,
+    eq:p=>rc(48,152,72,8)+ln(162,146,162,176,5)+cable([216,158],p.hand),item:h=>ln(h[0],h[1]-8,h[0],h[1]+8,5).replace('var(--eq)','var(--red)'),
+    steps:['Sit with feet on the plate and knees slightly bent.','Reach forward and let your shoulders stretch toward the pulley.','Pull the handle to your belly, squeeze your shoulder blades, return slowly.'],
+    avoid:'Rocking your whole torso back and forth to move the weight.',q:'seated cable row form'},
+  smithPress:{n:'Smith machine seated shoulder press',where:'Smith machine + bench set upright',
+    a:{hip:[120,134],t:-90,hand:[128,72]},b:{hand:[124,26]},as:1,foot:[160,182],ls:-1,
+    eq:p=>rails(96,150)+rc(106,62,8,74)+rc(104,134,40,8),item:bar,
+    steps:['Set the bench upright under the bar so it comes down in front of your face.','Lower the bar to about chin height.','Press straight up and stop just short of locking out.'],
+    avoid:'Arching your lower back off the pad.',q:'smith machine seated shoulder press form'},
+  reverseFly:{n:'Reverse pec deck',where:'Pec deck, sitting facing the pad',
+    a:{hip:[120,132],t:-86,hand:[174,86]},b:{hand:[68,86]},as:-1,foot:[152,182],ls:-1,
+    eq:p=>rc(128,62,8,62)+rc(100,134,42,8)+ln(p.hand[0],p.hand[1]-12,p.hand[0],p.hand[1]+12,5),
+    steps:['Sit facing the pad with your chest against it.','Hold the handles with arms straight out in front.','Sweep your arms out and back in a wide arc, pause, return slowly.'],
+    avoid:'Squeezing your shoulder blades hard; let the rear delts do the work.',q:'reverse pec deck rear delt fly form'},
+  preacher:{n:'EZ-bar preacher curl',where:'Preacher curl bench + EZ bar',
+    a:{hip:[100,136],t:-88,ua:40,fa:40},b:{fa:-95},foot:[130,182],ls:-1,
+    eq:p=>`<line x1="${p.sh[0]+4}" y1="${p.sh[1]+11}" x2="${p.el[0]+5}" y2="${p.el[1]+10}" stroke="var(--eq)" stroke-width="9" stroke-linecap="round"/>`+ln(130,118,130,182,5)+rc(84,138,34,8),
+    item:h=>`<circle cx="${h[0]}" cy="${h[1]}" r="8" fill="var(--red)"/>`,
+    steps:['Sit with the backs of your upper arms flat on the pad.','Lower the bar until your arms are almost straight.','Curl up, squeeze, and lower slowly. No bouncing at the bottom.'],
+    avoid:'Lifting your elbows off the pad or dropping the weight fast.',q:'ez bar preacher curl form'},
+  smithSquat:{n:'Smith machine squat',where:'Smith machine',armRel:1,
+    a:{hip:[118,106],t:-88,ua:98,fa:-72},b:{hip:[88,150],t:-52},foot:[128,182],ls:-1,
+    eq:()=>rails(64,176),item:bar,
+    steps:['Bar on your upper back, feet slightly in front of the bar, shoulder width apart.','Sit down and back, as deep as you can with a flat back.','Push up through your whole foot, stop 1–2 reps before failure.'],
+    avoid:'Knees caving in, or cutting the depth short.',q:'smith machine squat form'},
+  rdl:{n:'Romanian deadlift',where:'Olympic barbell',
+    a:{hip:[120,106],t:-90,hand:[122,110]},b:{hip:[98,102],t:-12,hand:[150,146]},as:-1,foot:[124,182],ls:-1,
+    item:bigBar,
+    steps:['Stand tall holding the bar, knees slightly bent.','Push your hips back and slide the bar down your thighs, back flat.','Stop when you feel a strong hamstring stretch, then drive hips forward to stand.'],
+    avoid:'Rounding your lower back or squatting the weight down.',q:'romanian deadlift form'},
+  smithRdl:{n:'Smith machine Romanian deadlift',where:'Smith machine',
+    a:{hip:[120,106],t:-90,hand:[122,110]},b:{hip:[98,102],t:-12,hand:[150,146]},as:-1,foot:[124,182],ls:-1,
+    eq:()=>rails(70,184),item:bar,
+    steps:['Stand close to the bar, hands just outside your legs.','Hinge at the hips with a flat back as the bar slides down your thighs.','Stop at the hamstring stretch and stand back up by squeezing your glutes.'],
+    avoid:'Letting the bar drift away from your legs.',q:'smith machine romanian deadlift'},
+  legExt:{n:'Leg extension',where:'Leg extension machine (orange)',
+    a:{hip:[104,126],t:-102,ua:95,fa:95,th:0,sh:95},b:{sh:5},
+    eq:p=>rc(72,128,74,8)+`<circle cx="${p.foot[0]}" cy="${p.foot[1]+5}" r="7" fill="var(--eq)"/>`+ln(p.knee[0],p.knee[1],p.foot[0],p.foot[1]+5,4)+ln(104,136,104,182,5),
+    steps:['Lean your torso back and hold the handles. It stretches the top quad muscle.','Roller sits on your lower shin, knees lined up with the machine pivot.','Straighten your legs, squeeze 1 second, lower in 2–3 seconds.'],
+    avoid:'Kicking the weight up with momentum.',q:'leg extension machine form'},
+  calf:{n:'Seated calf raise',where:'Plate-loaded seated calf raise',
+    a:{hip:[100,124],t:-90,ua:80,fa:10,th:0,sh:90,ft:0},b:{th:-9,ft:-30},
+    eq:p=>rc(p.knee[0]-14,p.knee[1]-14,30,8)+rc(70,126,44,8)+ln(140,170,176,170,5),
+    steps:['Balls of your feet on the plate, pad snug on your lower thighs.','Drop your heels as low as they go and pause in the stretch.','Push up onto your toes as high as you can, then lower slowly.'],
+    avoid:'Short bouncy reps without the bottom stretch.',q:'seated calf raise form'},
+  cableCrunch:{n:'Cable crunch',where:'Cable crossover with the rope, pulley high',armRel:1,
+    a:{hip:[110,142],t:-80,ua:-55,fa:150,th:90,sh:180},b:{t:5},
+    eq:p=>ln(212,8,212,182,4)+cable([204,10],p.hand),item:h=>`<circle cx="${h[0]}" cy="${h[1]}" r="5" fill="var(--red)"/>`,
+    steps:['Kneel facing the cable, hold the rope beside your head.','Keep your hips still and curl your ribs down toward your hips.','Squeeze your abs at the bottom, come back up slowly.'],
+    avoid:'Sitting back on your heels and pulling with your arms.',q:'cable crunch form'},
+  captainKnee:{n:"Captain's chair knee raise",where:"Captain's chair",
+    a:{hip:[118,120],t:-90,ua:90,fa:0,th:90,sh:90},b:{th:-15,sh:75},
+    eq:()=>ln(98,20,98,182,4)+rc(102,52,8,76)+ln(112,102,152,102,7),
+    steps:['Back against the pad, forearms on the arm pads, legs hanging.','Bring your knees up toward your chest and curl your hips a little.','Lower slowly without swinging.'],
+    avoid:'Swinging your legs to build momentum.',q:'captains chair knee raise form'},
+  captainLeg:{n:"Captain's chair leg raise",where:"Captain's chair",
+    a:{hip:[118,120],t:-90,ua:90,fa:0,th:90,sh:90},b:{th:-4,sh:-4},
+    eq:()=>ln(98,20,98,182,4)+rc(102,52,8,76)+ln(112,102,152,102,7),
+    steps:['Same setup as the knee raise.','Lift your legs with knees slightly bent until they are level with your hips.','Lower slowly. Use bent knees until 15 reps gets easy.'],
+    avoid:'Leaning forward off the back pad.',q:'captains chair leg raise form'},
+  legPress:{n:'45° leg press',where:'45° plate-loaded leg press',
+    a:{hip:[78,150],t:-158,ua:60,fa:0,foot:[112,118]},b:{foot:[134,100]},ls:-1,
+    eq:p=>padOff(p,-3,10)+ln(100,150,222,28,3)+`<line x1="${p.foot[0]-12}" y1="${p.foot[1]-12}" x2="${p.foot[0]+12}" y2="${p.foot[1]+12}" stroke="var(--red)" stroke-width="7" stroke-linecap="round"/>`,
+    steps:['Feet shoulder width in the middle of the plate, back flat on the pad.','Lower the sled until your knees pass 90° without your lower back lifting.','Press back up and stop just short of locking your knees.'],
+    avoid:'Locking your knees hard at the top or your hips rolling off the seat.',q:'45 degree leg press form'},
+  nordic:{n:'Nordic curl negatives',where:'Floor, ankles hooked under a solid pad',armRel:1,
+    a:{hip:[120,142],t:-90,ua:70,fa:20,foot:[80,180]},b:{hip:[151,158],t:-35},ls:-1,
+    eq:()=>`<circle cx="80" cy="172" r="7" fill="var(--eq)"/>`+ln(70,183,160,183,4),
+    steps:['Kneel on a mat with your ankles locked under the lat pulldown or leg extension pads.','Keep a straight line from knees to head and lower yourself forward as slowly as you can.','Catch yourself with your hands and push back up. Only the way down counts.'],
+    avoid:'Bending at the hips to make it easier.',q:'nordic hamstring curl negative beginner'},
+  abMachine:{n:'Ab crunch machine',where:'Plate-loaded ab crunch, ankle rollers',armRel:1,
+    a:{hip:[110,130],t:-100,ua:-60,fa:180,th:0,sh:90},b:{t:-42},
+    eq:p=>padOff(p,-6,6)+rc(80,132,46,8)+`<circle cx="156" cy="162" r="7" fill="var(--eq)"/><circle cx="${p.sh[0]-16}" cy="${p.sh[1]+14}" r="11" fill="var(--red)" opacity=".75"/>`,
+    steps:['Hook your ankles under the rollers, back on the pad, hold the handles by your head.','Curl your chest toward your hips. The seat and pad move with you.','Pause, then come back up slowly. Start with no plates.'],
+    avoid:'Pulling with your arms instead of crunching with your abs.',q:'plate loaded ab crunch machine form'},
+  farmer:{n:"Farmer's walk",where:'Heaviest dumbbells you can hold',walk:1,
+    a:{hip:[120,106],t:-90,ua:90,fa:90,th:72,sh:96},b:{th:108,sh:84},
+    item:db,
+    steps:['Pick up heavy dumbbells, stand tall, shoulders back.','Walk with small quick steps, eyes forward.','Go 30–40 m, put them down before your grip gives out.'],
+    avoid:'Leaning to one side or letting your shoulders round forward.',q:'farmers walk proper form'},
+  halo:{n:'Kneeling plate halo',where:'5 kg plate, floor space',loop:1,
+    a:{hip:[120,106],t:-90,r:24,ang:0},b:{ang:360},as:1,foot:[120,182],ls:1,
+    extra:()=>`<line x1="120" y1="106" x2="132" y2="180"/>`,
+    item:h=>`<circle cx="${h[0]}" cy="${h[1]}" r="10" fill="var(--red)"/>`,
+    steps:['Hold a 5 kg plate at your chest.','Step back into a lunge until your back knee touches the floor.','Circle the plate once around your head, stand up, switch legs and direction.'],
+    avoid:'Rushing it. Slow and controlled loosens the shoulders and hips.',q:'kneeling plate halo'}
+};
+
+/* ---------- muscles: [main, helpers] ---------- */
+const M={smithIncline:['Upper chest','Front delts, triceps'],latPulldown:['Lats','Upper back, biceps, rear delts'],pecDeck:['Chest','Front delts'],
+cableLateral:['Side delts','Upper traps'],inclineCurl:['Biceps (long head)','Brachialis, forearms'],overheadExt:['Triceps (long head)','Other triceps heads'],
+singleOverhead:['Triceps (long head)','Other triceps heads'],chestPress:['Chest','Front delts, triceps'],dbBench:['Chest','Front delts, triceps'],
+seatedRow:['Mid back, lats','Rear delts, biceps'],smithPress:['Front and side delts','Triceps, upper chest'],reverseFly:['Rear delts','Upper back'],
+preacher:['Biceps (short head)','Brachialis'],smithSquat:['Quads, glutes','Adductors, lower back'],rdl:['Hamstrings, glutes','Lower back, grip'],
+smithRdl:['Hamstrings, glutes','Lower back, grip'],legExt:['Quads','Top quad (rectus femoris)'],calf:['Calves (soleus)',''],cableCrunch:['Abs','Obliques'],
+captainKnee:['Lower abs','Hip flexors'],captainLeg:['Abs','Hip flexors'],legPress:['Quads, glutes','Adductors'],nordic:['Hamstrings','Calves'],
+abMachine:['Abs','Obliques'],farmer:['Grip, forearms, traps','Core, legs'],halo:['Shoulder and hip mobility','Core']};
+
+/* ---------- the plan ---------- */
+const F='Last set to failure',S='Stop 1–2 reps short';
+const D = {
+  sun:{tab:'Sun',name:'Upper A',focus:'Chest, back, side delts, arms · about 60 min',list:[
+    ['smithIncline',3,'6–10',S],['latPulldown',4,'8–12',F],['pecDeck',3,'10–15',F],['cableLateral',3,'12–15',F],['inclineCurl',3,'8–12',F],['overheadExt',3,'10–15',F]]},
+  mon:{tab:'Mon',name:'Lower A',focus:'Quads, hamstrings, abs · about 55 min',list:[
+    ['smithSquat',3,'6–10',S],['rdl',3,'8–10',S],['legExt',3,'10–15',F],['calf',2,'12–15',F],['cableCrunch',3,'10–15',F],['captainKnee',2,'10–15',F]]},
+  wed:{tab:'Wed',name:'Upper B',focus:'Chest, back, shoulders, arms · about 65 min',list:[
+    ['dbBench',3,'8–12',S],['seatedRow',4,'8–12',F],['smithPress',2,'6–10',S],['cableLateral',3,'12–15',F],['reverseFly',2,'12–15',F],['preacher',3,'8–12',F],['singleOverhead',3,'10–15',F]]},
+  thu:{tab:'Thu',name:'Lower B',focus:'Quads, hamstrings, abs, grip · about 55 min',list:[
+    ['legPress',3,'10–15',F],['smithRdl',3,'8–12',S],['nordic',2,'3–6','Every rep slow'],['legExt',3,'12–15',F],['abMachine',3,'10–15',F],['captainLeg',2,'10–15',F],['farmer',3,'30–40 m','Stop before grip fails']]}
+};
+const order=['sun','mon','wed','thu'];
+
+
+/* ---------- drawing ---------- */
+const R=Math.PI/180, L={t:52,h:66,th:38,sh:38,ua:28,fa:27};
+const at=(p,a,l)=>[p[0]+l*Math.cos(a*R),p[1]+l*Math.sin(a*R)];
+const ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R;
+function ik(a,b,l1,l2,s){
+  let d=Math.hypot(b[0]-a[0],b[1]-a[1]);d=Math.min(Math.max(d,Math.abs(l1-l2)+.5),l1+l2-.5);
+  const k=Math.acos((l1*l1+d*d-l2*l2)/(2*l1*d))/R, j=at(a,ang(a,b)+s*k,l1);
+  return [j,at(j,ang(j,b),l2)];
+}
+const mix=(a,b,e)=>{const o={};for(const k in a){const v=a[k],w=b[k]??v;o[k]=Array.isArray(v)?[v[0]+(w[0]-v[0])*e,v[1]+(w[1]-v[1])*e]:v+(w-v)*e}return o};
+function pose(x,e){
+  const q=mix(x.a,Object.assign({},x.a,x.b),e), p={hip:q.hip,t:q.t};
+  p.sh=at(q.hip,q.t,L.t);p.head=at(q.hip,q.t,L.h);
+  const off=x.armRel?q.t+90:0;
+  if(x.loop){const h=at(p.head,q.ang,q.r);[p.el,p.hand]=ik(p.sh,h,L.ua,L.fa,x.as)}
+  else if(q.hand){[p.el,p.hand]=ik(p.sh,q.hand,L.ua,L.fa,x.as)}
+  else{p.el=at(p.sh,q.ua+off,L.ua);p.hand=at(p.el,q.fa+off,L.fa)}
+  const legs=e2=>{const r=mix(x.a,Object.assign({},x.a,x.b),e2);
+    if(r.foot||x.foot){return ik(q.hip,r.foot||x.foot,L.th,L.sh,x.ls)}
+    const k=at(q.hip,r.th,L.th);return [k,at(k,r.sh,L.sh)]};
+  [p.knee,p.foot]=legs(e);
+  if(x.walk)[p.knee2,p.foot2]=legs(1-e);
+  p.toe=at(p.foot,(q.ft||0),13);
+  return p;
+}
+const seg=(a,b)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+function draw(svg,x,e){
+  const p=pose(x,e);
+  let s=`<line x1="0" y1="183" x2="240" y2="183" stroke="var(--line)" stroke-width="2"/>`;
+  if(x.eq)s+=x.eq(p);
+  s+=`<g stroke="var(--ink)" stroke-width="7" stroke-linecap="round" fill="none">`;
+  if(x.extra)s+=x.extra(p);
+  if(x.walk)s+=seg(p.hip,p.knee2)+seg(p.knee2,p.foot2);
+  s+=seg(p.hip,p.knee)+seg(p.knee,p.foot)+seg(p.foot,p.toe)+seg(p.hip,p.sh)+seg(p.sh,p.el)+seg(p.el,p.hand)+`</g>`;
+  s+=`<circle cx="${p.head[0].toFixed(1)}" cy="${p.head[1].toFixed(1)}" r="11" fill="var(--ink)"/>`;
+  if(x.item)s+=x.item(p.hand.map(v=>+v.toFixed(1)));
+  svg.innerHTML=s;
+}
+
+/* ---------- render ---------- */
+const $=i=>document.getElementById(i);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur;
+function tabs(){
+  $('tabs').innerHTML=order.map(k=>`<button role="tab" id="tab-${k}" aria-selected="${k===cur}" data-k="${k}"><b>${D[k].tab}</b><span>${D[k].name}</span></button>`).join('');
+}
+function card(k,i,[id,sets,reps,eff]){
+  const x=X[id],m=M[id]||['',''];
+  return `<article class="card">
+  <div class="hd"><span class="no">${i+1}</span><div><h3>${x.n}</h3><div class="where">${x.where}</div></div></div>
+  <svg class="fig" viewBox="0 0 240 190" data-x="${id}" role="img" aria-label="Animated demo of ${x.n}"></svg>
+  <div class="mus">${m[0].split(', ').map(s=>`<span>${s}</span>`).join('')}${m[1]?m[1].split(', ').map(s=>`<span class="sec">${s}</span>`).join(''):''}</div>
+  <div class="chips"><span class="chip">${sets} × ${reps}</span><span class="chip ${eff===F?'hard':''}">${eff}</span></div>
+  <div class="body"><ol>${x.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  <p class="avoid"><b>Avoid:</b> ${x.avoid}</p>
+  <a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.q)}" target="_blank" rel="noopener">Watch a video demo ↗</a></div>
+</article>`;
+}
+function show(k){
+  cur=k;tabs();
+  const d=D[k];
+  $('dayTitle').textContent=`${d.tab} · ${d.name}`;$('dayFocus').textContent=d.focus;
+  const today=['sun','mon',null,'wed','thu',null,null][new Date().getDay()];
+  $('notes').innerHTML=(today?'':`<div class="note">Today is a rest day. Walk 6,000–8,000 steps and sleep 7+ hours.</div>`)+
+    `<div class="note"><b>Warm-up:</b> 5 min treadmill or bike, then the plate halo below, then 1–2 light sets of the first exercise.</div>`;
+  $('cards').innerHTML=card('wu',0,['halo',2,'6 per side','Warm-up']).replace('<span class="no">1</span>','<span class="no">W</span>')+d.list.map((r,i)=>card(k,i,r)).join('');
+  watch();
+}
+
+/* ---------- animation ---------- */
+let figs=[];
+function watch(){figs=[...document.querySelectorAll('.fig')];figs.forEach(s=>draw(s,X[s.dataset.x],0))}
+function tick(ms){
+  const ph=(ms/2600)%1;
+  for(const s of figs){const x=X[s.dataset.x];draw(s,x,x.loop?ph:(1-Math.cos(ph*2*Math.PI))/2)}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ---------- events ---------- */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.k);scrollTo({top:0,behavior:'smooth'})}});
+/* ---------- start ---------- */
+const today0=['sun','mon',null,'wed','thu',null,null][new Date().getDay()];
+show(today0||'sun');
+}
+</script>
+</body>
+</html>
