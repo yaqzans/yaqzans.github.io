@@ -179,6 +179,11 @@ const X = {
     eq:p=>rc(72,128,74,8)+`<circle cx="${p.foot[0]}" cy="${p.foot[1]+5}" r="7" fill="var(--eq)"/>`+ln(p.knee[0],p.knee[1],p.foot[0],p.foot[1]+5,4)+ln(104,136,104,182,5),
     steps:['Lean your torso back and hold the handles. It stretches the top quad muscle.','Roller sits on your lower shin, knees lined up with the machine pivot.','Straighten your legs, squeeze 1 second, lower in 2–3 seconds.'],
     avoid:'Kicking the weight up with momentum.',q:'leg extension machine form'},
+  legCurl:{n:'Seated leg curl',where:'Orange combo machine, roller arm pinned in the top position',
+    a:{hip:[104,126],t:-84,ua:95,fa:95,th:0,sh:-5},b:{sh:105},
+    eq:p=>rc(72,128,74,8)+`<circle cx="${p.foot[0]}" cy="${p.foot[1]+6}" r="7" fill="var(--eq)"/>`+ln(p.knee[0],p.knee[1],p.foot[0],p.foot[1]+6,4)+ln(104,136,104,182,5),
+    steps:['Move the roller arm to the top position with the pop-pin on the same machine you use for leg extensions.','Sit back, knees lined up with the machine pivot, roller resting on the back of your lower legs. Hold the handles tight so your hips stay down.','Curl your heels down and under the seat, squeeze 1 second, then let the legs come back up slowly over 2–3 seconds.'],
+    avoid:'Lifting your hips off the seat to move more weight.',q:'seated leg curl machine form'},
   calf:{n:'Seated calf raise',where:'Plate-loaded seated calf raise',
     a:{hip:[100,124],t:-90,ua:80,fa:10,th:0,sh:90,ft:0},b:{th:-9,ft:-30},
     eq:p=>rc(p.knee[0]-14,p.knee[1]-14,30,8)+rc(70,126,44,8)+ln(140,170,176,170,5),
@@ -233,7 +238,7 @@ cableLateral:['Side delts','Upper traps'],inclineCurl:['Biceps (long head)','Bra
 singleOverhead:['Triceps (long head)','Other triceps heads'],chestPress:['Chest','Front delts, triceps'],dbBench:['Chest','Front delts, triceps'],
 seatedRow:['Mid back, lats','Rear delts, biceps'],smithPress:['Front and side delts','Triceps, upper chest'],reverseFly:['Rear delts','Upper back'],
 preacher:['Biceps (short head)','Brachialis'],smithSquat:['Quads, glutes','Adductors, lower back'],rdl:['Hamstrings, glutes','Lower back, grip'],
-smithRdl:['Hamstrings, glutes','Lower back, grip'],legExt:['Quads','Top quad (rectus femoris)'],calf:['Calves (soleus)',''],cableCrunch:['Abs','Obliques'],
+smithRdl:['Hamstrings, glutes','Lower back, grip'],legExt:['Quads','Top quad (rectus femoris)'],legCurl:['Hamstrings','Calves'],calf:['Calves (soleus)',''],cableCrunch:['Abs','Obliques'],
 captainKnee:['Lower abs','Hip flexors'],captainLeg:['Abs','Hip flexors'],legPress:['Quads, glutes','Adductors'],nordic:['Hamstrings','Calves'],
 abMachine:['Abs','Obliques'],farmer:['Grip, forearms, traps','Core, legs'],halo:['Shoulder and hip mobility','Core']};
 
@@ -242,12 +247,12 @@ const F='Last set to failure',S='Stop 1–2 reps short';
 const D = {
   sun:{tab:'Sun',name:'Upper A',focus:'Chest, back, side delts, arms · about 60 min',list:[
     ['smithIncline',3,'6–10',S],['latPulldown',4,'8–12',F],['pecDeck',3,'10–15',F],['cableLateral',3,'12–15',F],['inclineCurl',3,'8–12',F],['overheadExt',3,'10–15',F]]},
-  mon:{tab:'Mon',name:'Lower A',focus:'Quads, hamstrings, abs · about 55 min',list:[
-    ['smithSquat',3,'6–10',S],['rdl',3,'8–10',S],['legExt',3,'10–15',F],['calf',2,'12–15',F],['cableCrunch',3,'10–15',F],['captainKnee',2,'10–15',F]]},
+  mon:{tab:'Mon',name:'Lower A',focus:'Quads, hamstrings, abs · about 60 min',list:[
+    ['smithSquat',3,'6–10',S],['rdl',3,'8–10',S],['legCurl',3,'10–15',F],['legExt',3,'10–15',F],['cableCrunch',3,'10–15',F],['captainKnee',2,'10–15',F],['calf',2,'12–15','Optional']]},
   wed:{tab:'Wed',name:'Upper B',focus:'Chest, back, shoulders, arms · about 65 min',list:[
-    ['dbBench',3,'8–12',S],['seatedRow',4,'8–12',F],['smithPress',2,'6–10',S],['cableLateral',3,'12–15',F],['reverseFly',2,'12–15',F],['preacher',3,'8–12',F],['singleOverhead',3,'10–15',F]]},
+    ['chestPress',3,'8–12',S],['seatedRow',4,'8–12',F],['smithPress',2,'6–10',S],['cableLateral',3,'12–15',F],['reverseFly',2,'12–15',F],['preacher',3,'8–12',F],['singleOverhead',3,'10–15',F]]},
   thu:{tab:'Thu',name:'Lower B',focus:'Quads, hamstrings, abs, grip · about 55 min',list:[
-    ['legPress',3,'10–15',F],['smithRdl',3,'8–12',S],['nordic',2,'3–6','Every rep slow'],['legExt',3,'12–15',F],['abMachine',3,'10–15',F],['captainLeg',2,'10–15',F],['farmer',3,'30–40 m','Stop before grip fails']]}
+    ['legPress',3,'10–15',F],['smithRdl',3,'8–12',S],['legCurl',3,'10–15',F],['legExt',3,'12–15',F],['abMachine',3,'10–15',F],['captainLeg',2,'10–15',F],['farmer',3,'30–40 m','Stop before grip fails']]}
 };
 const order=['sun','mon','wed','thu'];
 
